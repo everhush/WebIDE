@@ -47,6 +47,24 @@ The host owns the environment and lifecycle. Dispose the session when finished. 
 
 The optional `CodeOssEditor` adapter handles text-file snapshots through a same-origin Code-OSS iframe and IndexedDB. The public showcase instead uses the native top-level Code-OSS workbench with a guest filesystem provider and integrated pseudoterminal. Browser storage may retain data. Never load secrets into the workspace.
 
+## Environment artifact contract
+
+The runtime is a generic browser-local Linux execution engine. Language support is supplied by the environment artifact rather than a hardcoded language or framework registry.
+
+The intended environment lifecycle is:
+
+1. An environment author defines packages and tool versions in a pinned Nix flake with a lockfile, targeting x86_64-linux.
+2. A separate build pipeline evaluates and builds the environment and publishes its immutable Nix store closure to a trusted binary cache.
+3. The publisher produces a versioned manifest containing the store paths, cache URLs and public signing keys, environment variables and other supported metadata. The application selects the appropriate manifest for its workspace and revision.
+4. The host fetches the selected manifest, validates its integrity and supplies it with the starter files to `createEnvironmentArtifact`. The SDK receives the resulting descriptor and boots the Linux guest.
+5. The runtime hydrates the verified closure. Commands resolve the tools provided by the configured environment. The same filesystem, terminal, process, reset and HTTP preview APIs apply to every environment.
+
+Keep package selection and application-specific launch scripts in the environment definition or workspace. Do not embed language-specific installation branches, framework selectors or a fixed toolchain list in the SDK or Code-OSS integration. Build and publish the environment independently of WebIDE. Changing the selected artifact should not require rebuilding the IDE.
+
+The existing showcase chooses a pinned Python closure for its sample workspace. That choice belongs to the demo host, not the core SDK. The manifest-based API is implemented. Broader interoperability, runtime switching through the same host, and additional language or framework conformance still require real-browser acceptance. A Nix package's availability alone does not establish compatibility.
+
+Track this work in [SDK architecture #1](https://github.com/imxade/WebIDE/issues/1), [framework conformance #4](https://github.com/imxade/WebIDE/issues/4), [Node.js and Bun #5](https://github.com/imxade/WebIDE/issues/5), [toolchain conformance #7](https://github.com/imxade/WebIDE/issues/7), [browser acceptance #12](https://github.com/imxade/WebIDE/issues/12) and [artifact releases #13](https://github.com/imxade/WebIDE/issues/13).
+
 ## Validation
 
 ```sh
@@ -64,6 +82,8 @@ Create separate Vercel projects for the playground and runtime. The Build Output
 For the runtime set `WEBIDE_DEPLOY_TARGET=runtime`, `WEBIDE_ASSET_DIR` to the verified pinned runtime asset directory, and `WEBIDE_APP_ORIGINS` to the exact allowed playground HTTPS origin or comma-separated origins. For the playground set `WEBIDE_DEPLOY_TARGET=playground`, `WEBIDE_RUNTIME_ORIGIN` to the runtime HTTPS origin, `CODE_OSS_ARCHIVE`, `CODE_OSS_SHA256` and `WEBIDE_REQUIRE_CODE_OSS=1`. Run `npm run build:vercel` for each.
 
 The manual [staging deployment workflow](../.github/workflows/deploy-staging.yml) accepts only a successful full acceptance run for the exact commit. It downloads verified deployment inputs and builds both static origins. Configure repository variables `WEBIDE_APP_ORIGIN`, `WEBIDE_RUNTIME_ORIGIN`, `VERCEL_ORG_ID`, `VERCEL_RUNTIME_PROJECT_ID`, `VERCEL_PLAYGROUND_PROJECT_ID` and an exact reviewed `VERCEL_CLI_VERSION`. Store a scoped `VERCEL_TOKEN` as a secret in the protected `webide-staging` environment. Automatic deployment credentials still require administrator configuration. The current showcase is a manually deployed staging build, not a production promotion.
+
+The public playground alias is https://webide-linux.vercel.app. The runtime remains at https://webide-runtime-imxades-projects.vercel.app. Include the public playground origin in the runtime allowlist. Retain the previous playground origin while it is still served. Reassign the public alias to the accepted playground deployment after future staging releases and verify Linux startup from that alias.
 
 ## Isolation and limits
 

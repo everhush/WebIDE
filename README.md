@@ -2,7 +2,7 @@
 
 **Run Linux, write code and preview web applications directly in your browser.** WebIDE is an open source browser IDE built with Code-OSS (the open source foundation of Visual Studio Code), WebAssembly and a real x86-64 Linux virtual machine. No desktop installation, remote development machine or cloud execution server is required.
 
-[**Try WebIDE in your browser**](https://webide-playground-imxades-projects.vercel.app) · [Watch the showcase and view test evidence](https://github.com/imxade/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/imxade/WebIDE/issues)
+[**Try WebIDE in your browser**](https://webide-linux.vercel.app) · [Watch the showcase and view test evidence](https://github.com/imxade/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/imxade/WebIDE/issues)
 
 ![WebIDE running Python inside an integrated Linux terminal in the browser while Chrome DevTools is set to Offline](docs/images/offline-linux.webp)
 
@@ -38,7 +38,7 @@ This comparison is about the standalone web editor, not VS Code Desktop, Codespa
 
 ## Get started
 
-1. Open the [live WebIDE showcase](https://webide-playground-imxades-projects.vercel.app) in a recent desktop Chromium-based browser such as Chrome or Edge.
+1. Open the [live WebIDE showcase](https://webide-linux.vercel.app) in a recent desktop Chromium-based browser such as Chrome or Edge.
 2. Wait until the status bar says **Linux ready**. The first launch downloads the editor, VM and Python environment, so startup depends on your network and device.
 3. Open `main.py` in the Explorer. Change its contents to:
 
@@ -86,6 +86,16 @@ An embedded preview panel is not part of the current showcase. The separate-tab 
 The Code-OSS web editor communicates with a browser-local Linux VM powered by TryNix and QEMU-Wasm. The editor's filesystem provider reads and writes guest files, the integrated terminal connects to the guest shell, and a browser-side HTTP bridge exposes guest ports to sandboxed preview pages. Vercel hosts static application and runtime assets. It does not execute your programs.
 
 An internet connection is needed for initial asset and environment downloads. An already-running VM can execute loaded programs offline. Offline reloads and first-time offline startup are not guaranteed.
+
+## Configure your own Linux environment with Nix
+
+WebIDE is designed around configurable Nix environments, not a fixed list of supported programming languages. The Python environment in the live demo is just a starter example.
+
+An application embedding WebIDE can supply an independently built, versioned Nix environment artifact containing the selected packages, toolchain versions and dependency closures. The same Linux engine, editor, terminal and preview APIs should work with that environment without adding language-specific runtime logic to the IDE.
+
+For example, an environment author could define a Python environment, a Node.js environment for a web project, or an environment containing Rust and its build tools. The Nix configuration determines what is available in Linux. Each toolchain and framework must still be tested for compatibility with the browser VM.
+
+See the [environment artifact contract](docs/DEVELOPMENT.md#environment-artifact-contract) and [runtime conformance issues](https://github.com/imxade/WebIDE/issues/7). The current showcase validates Python. Other environments remain conformance work, not built-in runtime modes.
 
 ## Current scope
 
