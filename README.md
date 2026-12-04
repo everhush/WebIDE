@@ -1,10 +1,10 @@
 # WebIDE: GSoC 2027 prototype submissions
 
-This branch is for independent applicant prototypes. The [main project](https://github.com/imxade/WebIDE) contains the existing SDK and browser IDE.
+This branch is for independent applicant prototypes. The [main project](https://github.com/everhush/WebIDE) contains the existing SDK and browser IDE.
 
 ## Choose your prototype
 
-Choose a meaningful, working prototype of your own within the WebIDE vision and [repository issues](https://github.com/imxade/WebIDE/issues). Explain the user problem, the scope you selected and why it matters. You do not need to implement every issue before applying. Use the [contribution and evidence requirements](https://github.com/imxade/WebIDE/blob/master/CONTRIBUTING.md).
+Choose a meaningful, working prototype of your own within the WebIDE vision and [repository issues](https://github.com/everhush/WebIDE/issues). Explain the user problem, the scope you selected and why it matters. You do not need to implement every issue before applying. Use the [contribution and evidence requirements](https://github.com/everhush/WebIDE/blob/master/CONTRIBUTING.md).
 
 ## Submit
 
