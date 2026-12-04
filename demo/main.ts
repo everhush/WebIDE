@@ -43,7 +43,7 @@ export const linuxCommands=[
   command("mkdir",async(p)=>{await run("mkdir -p -- "+quote(relative(p)));invalidate();}),
   command("rename",async(a,b,overwrite)=>{a=relative(a);b=relative(b);if(!overwrite){const t=await tree();if(t.files.includes(b)||t.dirs.includes(b))throw Error("Target exists");}await run("mv -- "+quote(a)+" "+quote(b));invalidate();}),
   command("delete",async(p,recursive)=>{p=relative(p);const t=await tree();if(t.dirs.includes(p)){await run((recursive?"rm -rf -- ":"rmdir -- ")+quote(p));}else await (await start()).fs.remove(p);invalidate();}),
-  command("terminalInput",async(input)=>{if(typeof input==="string"&&input.length<=65536)(await start()).terminal().write(input);}),
+  command("terminalInput",async(input)=>{if(typeof input==="string"&&input.length<=65536){const terminal=(await start()).terminal();for(let offset=0;offset<input.length;offset+=8000)terminal.write(input.slice(offset,offset+8000));}}),
   command("terminalDrain",()=>{const output=buffer;buffer="";return output;}),
   command("preview",async(port)=>{if(!Number.isInteger(port)||port<1024||port>65535)throw Error("Invalid port");let handle=previews.get(port);if(!handle){handle=await (await start()).expose(port);previews.set(port,handle);}return handle.url;}),
   command("reset",reset)

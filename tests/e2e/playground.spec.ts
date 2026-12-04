@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+test.beforeEach(({page})=>{page.on('pageerror',e=>console.error('Browser error:',e.message));page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('Browser '+m.type()+':',m.text());});page.on('requestfailed',r=>console.log('Request failed:',r.url(),r.failure()?.errorText));});
 test('@smoke no custom dashboard or simulated editor',async({page})=>{await page.goto('/');if(!process.env.CODE_OSS_ARCHIVE){await expect(page.getByRole('status')).toContainText('Code - OSS assets are not staged');await expect(page.locator('textarea')).toHaveCount(0);}else{await expect(page.locator('.monaco-workbench')).toBeVisible({timeout:60000});}await expect(page.getByRole('button',{name:'Boot Linux'})).toHaveCount(0);});
 test('@real native Code-OSS workbench, Linux terminal and file round-trip',async({page},testInfo)=>{
   test.skip(!process.env.CODE_OSS_ARCHIVE,'Full workbench acceptance requires Code-OSS; runtime-only acceptance is separate.');
@@ -18,8 +19,8 @@ test('@real native Code-OSS workbench, Linux terminal and file round-trip',async
 
 test('@real runtime SDK acceptance without editor assets',async({page},testInfo)=>{
   test.skip(Boolean(process.env.CODE_OSS_ARCHIVE),'Native workbench acceptance covers this case when editor assets exist.');
-  await page.route('http://127.0.0.1:3000/',route=>route.fulfill({contentType:'text/html',headers:{'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'credentialless','Permissions-Policy':'cross-origin-isolated=(self "http://127.0.0.1:3001")'},body:'<!doctype html><html><body>Real SDK test-only host</body></html>'}));
-  await page.goto('/');
+  await page.goto('/runtime-test.html');
+  expect(await page.evaluate(()=>crossOriginIsolated)).toBe(true);
   const result=await page.evaluate(async()=>{
     const {linuxCommands}=await import(/* @vite-ignore */ '/linux.js');
     const call=(id:string,...args:unknown[])=>linuxCommands.find((c:{id:string})=>c.id==='webide.host.'+id)!.handler(...args);
