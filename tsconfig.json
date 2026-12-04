@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.sdk.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable",
+      "WebWorker"
+    ],
+    "rootDir": "."
+  },
+  "include": [
+    "src/**/*.ts",
+    "runtime/**/*.ts",
+    "demo/**/*.ts"
+  ]
+}
