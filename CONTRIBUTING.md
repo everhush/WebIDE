@@ -27,6 +27,14 @@ Submit one consolidated prototype to [prototype-gsoc-2027](https://github.com/ev
 
 Read the [community rules](https://discord.com/channels/1576086775686893618/1576086775686893620) and [submission instructions](https://discord.com/channels/1576086775686893618/1577000795696799784). GSoC participation is prospective and subject to official acceptance, eligibility and rules. A prototype is application evidence, not a substitute for work during the approved program period. Agree on meaningful remaining scope with mentors. A merged prototype or prior work does not guarantee acceptance.
 
+## Prototype integrity and independent verification
+
+- The evaluated deployment must boot the actual submitted environment from its explicit configuration. Keep runtime, toolchain, package, workspace and asset selection configurable. Never embed a fixed workload, hardcoded dependency closure, hidden fallback, dummy runtime or artificial readiness result in the evaluated path. Fail explicitly when configuration, assets or dependencies are missing or invalid.
+- The hosted example may include clearly identified starter data and an explicitly selected example environment. It must use the real engine and cannot be used as a fallback for a different configuration. Isolated test fixtures may exercise narrow units, but never replace real browser acceptance. Configured, integrity-checked immutable assets and honest cache optimizations are legitimate when measured and disclosed.
+- Show the complete working prototype in one continuous or clearly segmented showcase video. Include fresh startup, the selected environment configuration, real guest commands and each claimed issue outcome. Supply the individual issue-required videos as well, including comparable before/after measurements for performance claims. Link exact source revision, manifest and artifact digests, test commands, reports and known failures.
+- Provide a reachable deployment of your submitted prototype, not just the existing project demo. Reviewers must be able to select a compatible environment, reproduce the claimed workflow and observe genuine failure when invalid input is supplied. Never expose secrets or grant unsafe access. If a suitable free deployment is inaccessible, agree on equivalent independently testable access with mentors before submission.
+- Choose any meaningful subset of open issues within the project vision. Complete as much useful work as feasible without an artificial ceiling. Prior work is application evidence only. If selected, agree on a meaningful remaining project that fits the official program period and approved hours. No submission, early completion or number of issues guarantees selection.
+
 ## License
 
 Follow the [Apache 2.0 license](LICENSE) and retain applicable upstream notices and attribution. See the development guide for runtime and editor redistribution requirements.
