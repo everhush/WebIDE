@@ -73,7 +73,8 @@ export class TryNixEnvironment implements BrowserEnvironment {
     const frame = document.createElement("iframe");
     frame.src = `${origin}/`;
     frame.title = "Isolated Linux environment";
-    frame.setAttribute("sandbox", "allow-scripts");
+    // A separate trusted runtime origin is required for SharedArrayBuffer. Guest HTML remains opaque in the preview bridge.
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
     frame.allow = "cross-origin-isolated";
     frame.className = "h-1 w-1 border-0";
     const channel = new MessageChannel();
@@ -141,14 +142,14 @@ export class TryNixEnvironment implements BrowserEnvironment {
         function onReady(event: MessageEvent) {
           if (
             event.source !== frame.contentWindow ||
-            event.origin !== "null" ||
+            event.origin !== origin ||
             event.data?.type !== "browser-environment-ready"
           )
             return;
           clearTimeout(timer);
           window.removeEventListener("message", onReady);
-          // The source-checked VM has a unique opaque origin; targetOrigin must be '*'.
-          frame.contentWindow?.postMessage({ type: "browser-environment-connect" }, "*", [
+          // Require both the expected runtime origin and the exact iframe source.
+          frame.contentWindow?.postMessage({ type: "browser-environment-connect" }, origin, [
             channel.port2,
           ]);
           resolve();

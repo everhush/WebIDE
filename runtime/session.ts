@@ -64,7 +64,7 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const MAX_OUTPUT = 20000;
 
 async function verifiedFile(url: string, expected: string, alternateExpected?: string) {
-  // The VM deliberately has an opaque origin and no persistent browser cache.
+  // The trusted runtime uses a distinct origin; asset fetches never send credentials.
   const response = await fetch(url, { credentials: "omit", redirect: "error" });
   if (!response.ok) throw new Error("Environment file could not be downloaded.");
   const bytes = await response.clone().arrayBuffer();
@@ -179,7 +179,7 @@ export class LinuxSession {
       failed = reject;
     });
     const main = new URL("/qemu/out.js", location.origin).href;
-    // A blob-owned module worker can run inside this VM's unique opaque origin.
+    // Use the verified worker bytes in a blob owned by the separate runtime origin.
     const workerPin = pins.files.find((file) => file.path === "qemu/qemu-system-x86_64.worker.js");
     if (!workerPin) throw new Error("Runtime worker integrity pin is missing.");
     const workerBytes = await verifiedFile(`/${workerPin.path}`, `sha256:${workerPin.sha256}`);

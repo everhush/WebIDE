@@ -8,7 +8,7 @@ test('@real native Code-OSS workbench, Linux terminal and file round-trip',async
   await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('Hello from Linux!',{timeout:90000});
   await testInfo.attach('readiness',{body:JSON.stringify({elapsedMs:Date.now()-started}),contentType:'application/json'});
   await page.screenshot({path:testInfo.outputPath('workbench.png')});
-  await page.locator('.monaco-editor .view-lines').first().click();await page.keyboard.press('Control+a');await page.keyboard.insertText("print('webide-roundtrip')");await page.keyboard.press('Control+s');
+  await page.locator('.monaco-editor .view-lines').first().click();await page.keyboard.press('Control+a');await page.keyboard.insertText("print('webide-' + 'roundtrip')");await page.keyboard.press('Control+s');
   await expect(page.locator('.terminal-instance').first()).toBeVisible();
   await page.locator('.terminal-instance').first().click();
   await page.keyboard.type('python3 main.py');await page.keyboard.press('Enter');
@@ -29,13 +29,13 @@ test('@real runtime SDK acceptance without editor assets',async({page},testInfo)
     await call('write','main.py',"print('webide-roundtrip')\n");
     await call('terminalInput','python3 main.py\n');
     let output='';
-    for(let i=0;i<300&&!output.includes('webide-roundtrip');i++){await new Promise(r=>setTimeout(r,200));output+=await call('terminalDrain');}
+    for(let i=0;i<300&&!/(?:^|\r?\n)webide-roundtrip\r?(?:\n|$)/.test(output);i++){await new Promise(r=>setTimeout(r,200));output+=await call('terminalDrain');}
     await call('reset');
     const restored=await call('read','main.py');
     return {before,original,output,restored};
   });
   expect(result.before.status).toBe('Linux ready');
-  expect(result.output).toContain('webide-roundtrip');
+  expect(result.output).toMatch(/(?:^|\r?\n)webide-roundtrip\r?(?:\n|$)/);
   expect(result.restored).toBe(result.original);
   await testInfo.attach('readiness',{body:JSON.stringify(result),contentType:'application/json'});
 });
