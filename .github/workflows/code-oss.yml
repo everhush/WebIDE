@@ -1,5 +1,8 @@
 name: Code-OSS source build and acceptance
 on:
+  push:
+    branches: [feat/standalone-workspace]
+    paths: ['.github/workflows/code-oss.yml', 'scripts/stage-code-oss.mjs']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -10,7 +13,7 @@ permissions:
   contents: read
 jobs:
   code-oss:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
