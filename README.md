@@ -119,6 +119,12 @@ See the [development and deployment guide](docs/DEVELOPMENT.md) to run the full 
 
 The project uses Playwright and GitHub Actions to test actual Linux boot, file edits, Python execution, workspace reset and HTTP previews. [View the passing native workbench acceptance run](https://github.com/imxade/WebIDE/actions/runs/47261328593) or [download its video and screenshots](https://github.com/imxade/WebIDE/actions/runs/47261328593/artifacts/15806269968).
 
+## Contribute
+
+Choose an issue that interests you, read the [contribution and evidence requirements](CONTRIBUTING.md), and demonstrate your changes in a real browser. The SDK and editor use configurable Nix environments rather than hardcoded language support.
+
+For prospective GSoC 2027 contributors, see the [prototype submission branch](https://github.com/imxade/WebIDE/tree/prototype-gsoc-2027/PROTOTYPE). Choose a working prototype based on the project vision and issues. Submit a full showcase video, a live deployed prototype and reproducible evidence. Selection depends on official program eligibility, organization acceptance and mentor review.
+
 ## License and credits
 
 WebIDE is released under the [Apache 2.0 license](LICENSE). It builds on [Code-OSS](https://github.com/microsoft/vscode), [TryNix](https://github.com/fzakaria/trynix), [QEMU](https://www.qemu.org/) and [Nix](https://nixos.org/). Upstream components retain their respective licenses. WebIDE is an independent project and is not an official Microsoft product.
