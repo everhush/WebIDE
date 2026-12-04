@@ -50,7 +50,7 @@ export const environmentManifestSchema = z
       .array(
         z
           .object({
-            url: z.url(),
+            url: z.url().refine(value => {const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash;}, "Use an HTTPS binary cache URL without credentials, query or fragment."),
             key: z.string().regex(/^[A-Za-z0-9._-]+:[A-Za-z0-9+/]{43}=$/),
           })
           .strict(),

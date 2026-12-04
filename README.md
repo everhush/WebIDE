@@ -53,3 +53,8 @@ The playground and runtime are static; no application credentials or external ex
 `npm run test:e2e` runs the browser shell smoke tests. `WEBIDE_REAL_RUNTIME=1 npm run test:e2e` requires built runtime assets and checks a real Linux command, file round-trip, HTTP preview, reset and disposal. CI separates SDK/package tests from real VM acceptance, with traces and readiness receipts. Code-OSS checks require the archive to be supplied. A passing smoke test alone does not establish VM or editor support.
 
 The project is prerelease and not production-ready until real-runtime and Code-OSS acceptance pass. Runtime/framework expansion is tracked separately.
+
+### Manifest integrity and editor limits
+Use `createEnvironmentArtifact(manifest, starter, manifestUrl)` to create a validated descriptor with the SDK's normalized manifest SHA-256. Both the SDK and runtime reject a mismatch. The URL is provenance metadata; it is not fetched by the runtime. Cache origins must be HTTPS, and signatures are verified before hydration. A manifest hash proves consistency, not trust in the manifest publisher.
+
+The current Code-OSS bridge uses origin-local IndexedDB. Run only one editor workspace per app origin at a time; concurrent editors are not supported yet. Never load secrets into the workspace. Refresh replaces the editor snapshot, and save explicitly writes text back to the guest. Guest preview documents receive an opaque sandbox even when navigated directly.

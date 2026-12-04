@@ -157,7 +157,7 @@ const indexHtmlContent = `<!DOCTYPE html>
           const tx = db.transaction("vscode-userdata-store", "readonly");
           const store = tx.objectStore("vscode-userdata-store");
           const cursorReq = store.openCursor();
-          const files = {};
+          const files = Object.create(null);
           const decoder = new TextDecoder();
           cursorReq.onsuccess = (e) => {
             const cursor = e.target.result;

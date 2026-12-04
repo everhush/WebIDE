@@ -1,3 +1,4 @@
+import { validateEnvironmentArtifact } from "../artifact";
 import { createPreviewHost } from "./preview";
 import type {
   BrowserEnvironment,
@@ -17,6 +18,7 @@ export class TryNixEnvironment implements BrowserEnvironment {
     this.origin = origin;
   }
   async start(environment: EnvironmentArtifact): Promise<WorkspaceSession> {
+    environment = await validateEnvironmentArtifact(environment);
     let current = await this.boot(environment);
     const listeners = new Set<(output: string) => void>();
     const subscribe = () =>
@@ -153,7 +155,6 @@ export class TryNixEnvironment implements BrowserEnvironment {
         }
         window.addEventListener("message", onReady);
       });
-      this.container.replaceChildren();
       this.container.append(frame);
       await ready;
       await rpc("start", environment, 600000);

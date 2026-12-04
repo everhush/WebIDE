@@ -82,6 +82,9 @@ async function proxy(request: Request, route: RegExpExecArray, path: string) {
           `/preview/${route[1]}/${route[2]}/${route[3]}${target.pathname}${target.search}`,
         );
     }
+    headers.delete("set-cookie");
+    // Even a preview opened directly must remain an opaque, untrusted document.
+    headers.set("Content-Security-Policy", "sandbox allow-scripts");
     headers.set("Cache-Control", "no-store");
     headers.set("Referrer-Policy", "no-referrer");
     headers.set("X-Content-Type-Options", "nosniff");

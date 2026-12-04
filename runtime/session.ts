@@ -1,3 +1,4 @@
+import { validateEnvironmentArtifact } from "../src/artifact";
 import {
   environmentManifestSchema,
   guestRamSchema,
@@ -128,6 +129,7 @@ export class LinuxSession {
     if (this.mod) throw new Error("An environment is already running.");
     if (!crossOriginIsolated)
       throw new Error("Cross-origin isolation headers are required for QEMU-Wasm.");
+    artifact = await validateEnvironmentArtifact(artifact);
     const manifest = environmentManifestSchema.parse(artifact.manifest);
     this.processFileLimitBlocks = resolveProcessFileLimitBlocks(manifest);
     const machine = (await (await fetch("/guest/machine.json")).json()) as {
@@ -269,7 +271,7 @@ export class LinuxSession {
       );
     // The remount above replaces the pre-boot Emscripten share with the guest's
     // writable 9p share. Seed workspace files only after that boundary so they
-    // remain visible to task execution, editor sync, hints, and reset.
+    // remain visible to task execution, editor sync and reset.
     this.starter = { ...artifact.starter };
     for (const [path, content] of Object.entries(this.starter)) this.write(path, content);
     this.fs().mkdirTree("/share/.control");
