@@ -1,27 +1,48 @@
-import { Terminal } from "@xterm/xterm";
-import { FitAddon } from "@xterm/addon-fit";
-import { TryNixEnvironment, CodeOssEditor, createEnvironmentArtifact, type WorkspaceSession, type ProcessHandle, type PreviewHandle } from "../src/index";
+import { TryNixEnvironment, createEnvironmentArtifact, workspacePathSchema, type WorkspaceSession, type PreviewHandle } from "../src/index";
 declare const __RUNTIME_ORIGIN__: string;
-declare const __CODE_OSS_AVAILABLE__: boolean;
-const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
-const status=get<HTMLOutputElement>("status"), manifest=get<HTMLTextAreaElement>("manifest"), source=get<HTMLTextAreaElement>("source"), output=get<HTMLPreElement>("output"), preview=get<HTMLIFrameElement>("web-preview");
-const starter={"main.py":"print('Hello from Linux!')\n","index.html":"<!doctype html><h1>Hello from the Linux guest</h1>"};
-manifest.value=JSON.stringify({version:1,architecture:"x86_64",runtime:"trynix-qemu-wasm",storePaths:["/nix/store/bszqvgwpxb1gq1xpx8s6qv92wgb9dqli-python3-3.12.14"],caches:[{url:"https://cache.nixos.org",key:"cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="}],environment:{NO_COLOR:"1"}},null,2);
-source.value=starter["main.py"];
-const term=new Terminal({convertEol:true});const fit=new FitAddon();term.loadAddon(fit);term.open(get("terminal"));fit.fit();new ResizeObserver(()=>fit.fit()).observe(get("terminal"));
-let session:WorkspaceSession|undefined, editor:CodeOssEditor|undefined, process:ProcessHandle|undefined, handle:PreviewHandle|undefined, busy=false;
-let unsubscribe:(()=>void)|undefined;
-term.onData(data=>session?.terminal().write(data));
-function state(message:string){status.textContent=message;get<HTMLButtonElement>("boot").disabled=busy||!!session; for(const id of ["reset","dispose","run","preview","save","refresh"])get<HTMLButtonElement>(id).disabled=busy||!session;}
-async function action(fn:()=>Promise<void>){if(busy)return;busy=true;state("Working…");try{await fn();state(session?"Linux ready":"Not started");}catch(error){state("Error: "+String(error));}finally{busy=false;const msg=status.textContent??"";state(msg);}}
-async function refresh(){if(!session)return;const files:Record<string,string>={};for(const path of await session.fs.list())if(/\.(py|html|js|ts|json|css|txt|md)$/.test(path))files[path]=await session.fs.read(path);if(editor)await editor.load(files,files["main.py"]!==undefined?"main.py":Object.keys(files)[0]);else source.value=files["main.py"]??"";}
-async function save(){if(!session)return;const files=editor?await editor.save():{"main.py":source.value};for(const [path,text] of Object.entries(files))await session.fs.write(path,text);}
-async function closePreview(){preview.hidden=true;preview.removeAttribute("src");await handle?.close();handle=undefined;await process?.stop();process=undefined;}
-get("boot").onclick=()=>void action(async()=>{const artifact=await createEnvironmentArtifact(JSON.parse(manifest.value),starter,location.href);const environment=new TryNixEnvironment(get("runtime"),__RUNTIME_ORIGIN__);const started=performance.now();session=await environment.start(artifact);unsubscribe=session.terminal().subscribe(text=>term.write(text));const result=await session.exec("printf WEBIDE_READY; pwd");if(result.exitCode!==0||!result.stdout.includes("WEBIDE_READY")||!result.stdout.includes("/workspace")){await session.dispose();session=undefined;throw Error("Guest command readiness failed");}output.textContent="Guest command ready in "+Math.round(performance.now()-started)+" ms\n"+result.stdout;await refresh();});
-get("save").onclick=()=>void action(save);
-get("refresh").onclick=()=>void action(refresh);
-get("run").onclick=()=>void action(async()=>{await save();const result=await session!.exec("python3 main.py");output.textContent=result.stdout+result.stderr+"\nExit: "+result.exitCode;});
-get("preview").onclick=()=>void action(async()=>{await save();await closePreview();process=await session!.spawn("python3 -m http.server 3000 --bind 127.0.0.1",{timeoutMs:0});const ready=await session!.exec("(for i in $(seq 1 30); do python3 -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:3000/\", timeout=1)' && exit 0; sleep 1; done; exit 1)",{timeoutMs:90000});if(ready.exitCode!==0)throw Error("Guest HTTP server did not become ready");handle=await session!.expose(3000);preview.src=handle.url;preview.hidden=false;});
-get("reset").onclick=()=>void action(async()=>{await closePreview();await session!.reset();term.clear();await refresh();});
-get("dispose").onclick=()=>void action(async()=>{try{await closePreview();}finally{unsubscribe?.();const closing=session;session=undefined;await closing?.dispose();}});
-if(__CODE_OSS_AVAILABLE__){editor=new CodeOssEditor(get("editor"));get("editor-status").textContent="Loading Code-OSS";editor.ready().then(()=>{source.hidden=true;get("fallback-label").hidden=true;get("editor-status").textContent="Code-OSS ready";if(session)void action(refresh);}).catch(error=>{editor?.dispose();editor=undefined;get("editor-status").textContent=String(error);});}else get("editor-status").textContent="Code-OSS assets not staged; text editor available.";
+const starter = {"main.py":"print('Hello from Linux!')\n","index.html":"<!doctype html><h1>Hello from the Linux guest</h1>","README.md":"# Browser Linux workspace\n\nOpen the integrated Linux terminal and run `python3 main.py`.\nRun `python3 -m http.server 3000`, then use **Linux: Open Port** in the Command Palette.\nAll execution takes place inside the browser VM.\n"};
+const manifest = {version:1,architecture:"x86_64",runtime:"trynix-qemu-wasm",storePaths:["/nix/store/bszqvgwpxb1gq1xpx8s6qv92wgb9dqli-python3-3.12.14"],caches:[{url:"https://cache.nixos.org",key:"cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="}],environment:{NO_COLOR:"1"}};
+const container=document.createElement("div");container.hidden=true;document.body.append(container);
+const environment=new TryNixEnvironment(container,__RUNTIME_ORIGIN__);
+let boot:Promise<WorkspaceSession>|undefined, session:WorkspaceSession|undefined, unsubscribe:(()=>void)|undefined, buffer="", status="Starting Linux…", lastError="", elapsedMs=0;
+const previews=new Map<number,PreviewHandle>();
+const quote=(s:string)=>"'"+s.replaceAll("'","'\\''")+"'";
+function start(){
+  if(!boot){
+    status="Starting Linux…";lastError="";buffer="";const begin=performance.now();
+    boot=(async()=>{
+      const artifact=await createEnvironmentArtifact(manifest,starter,location.href);
+      const s=await environment.start(artifact);
+      try {
+        const proof=await s.exec("printf WEBIDE_READY; pwd");
+        if(proof.exitCode!==0||!proof.stdout.includes("WEBIDE_READY")||!proof.stdout.includes("/workspace"))throw Error("Guest readiness command failed");
+      }catch(e){await s.dispose();throw e;}
+      session=s;unsubscribe=s.terminal().subscribe(out=>{buffer=(buffer+out).slice(-200000);});
+      elapsedMs=Math.round(performance.now()-begin);status="Linux ready";s.terminal().write("\n");return s;
+    })().catch(e=>{status="Linux unavailable";lastError=String(e);throw e;});
+    void boot.catch(()=>{});
+  }
+  return boot;
+}
+const path=(value:unknown)=>workspacePathSchema.parse(value);
+const relative=(value:unknown)=>path(value);
+async function run(command:string){const s=await start();const result=await s.exec(command);if(result.exitCode!==0)throw Error(result.stderr||result.stdout||"Linux command failed");return result.stdout;}
+async function list(){const s=await start();const files=await s.fs.list();return files;}
+async function tree(){const files=await list();const dirs=new Set<string>();for(const file of files){const parts=file.split("/");parts.pop();while(parts.length){dirs.add(parts.join("/"));parts.pop();}}const raw=await run("find . -type d -print");for(const line of raw.split(/\r?\n/)){if(line.startsWith("./"))try{dirs.add(path(line.slice(2)));}catch{}}return {files,dirs:[...dirs]};}
+async function reset(){if(boot)await boot.catch(()=>{});for(const p of previews.values())await p.close().catch(()=>{});previews.clear();unsubscribe?.();if(session)await session.dispose().catch(()=>{});session=undefined;boot=undefined;return start().then(()=>true);}
+function command(id:string,handler:(...args:any[])=>unknown){return {id:"webide.host."+id,handler};}
+export const linuxCommands=[
+  command("start",()=>start().then(()=>true)),
+  command("status",()=>({status,error:lastError,elapsedMs})),
+  command("tree",tree),
+  command("read",async(p)=> (await start()).fs.read(relative(p))),
+  command("write",async(p,content)=>{if(typeof content!=="string")throw Error("Only UTF-8 text files are supported");await (await start()).fs.write(relative(p),content);}),
+  command("mkdir",async(p)=>{await run("mkdir -p -- "+quote(relative(p)));}),
+  command("rename",async(a,b,overwrite)=>{a=relative(a);b=relative(b);if(!overwrite){const t=await tree();if(t.files.includes(b)||t.dirs.includes(b))throw Error("Target exists");}await run("mv -- "+quote(a)+" "+quote(b));}),
+  command("delete",async(p,recursive)=>{p=relative(p);const t=await tree();if(t.dirs.includes(p)){await run((recursive?"rm -rf -- ":"rmdir -- ")+quote(p));}else await (await start()).fs.remove(p);}),
+  command("terminalInput",async(input)=>{if(typeof input==="string"&&input.length<=65536)(await start()).terminal().write(input);}),
+  command("terminalDrain",()=>{const output=buffer;buffer="";return output;}),
+  command("preview",async(port)=>{if(!Number.isInteger(port)||port<1024||port>65535)throw Error("Invalid port");let handle=previews.get(port);if(!handle){handle=await (await start()).expose(port);previews.set(port,handle);}return handle.url;}),
+  command("reset",reset)
+];
+void start();
