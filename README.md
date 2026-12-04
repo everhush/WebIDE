@@ -40,7 +40,7 @@ Build the SDK with `npm run build:sdk`; `npm pack` produces a package tarball th
 
 The runtime builder verifies every pinned upstream asset before applying compatibility patches. If an upstream URL changes, use `WEBIDE_ASSET_DIR` containing the exact pinned files, not a different version. The upstream source and engine revision are in runtime/engine-pins.json. Do not bypass hashes.
 
-For Code-OSS, supply an independently obtained trusted compatible Web 1.138.0 archive and its SHA-256 using `CODE_OSS_ARCHIVE` and `CODE_OSS_SHA256`, then run `npm run build`. Without the archive the demo explicitly displays a basic text editor; it is not Code-OSS. The archive must include upstream license notices. Do not redistribute upstream binaries until their licensing/source obligations have been reviewed.
+The manual Code-OSS source build and acceptance workflow attempts an independent upstream build at the pinned 1.138.0 source revision, then stages and exercises it; it is experimental until the workflow passes. For Code-OSS, supply an independently obtained trusted compatible Web 1.138.0 archive and its SHA-256 using `CODE_OSS_ARCHIVE` and `CODE_OSS_SHA256`, then run `npm run build`. Without the archive the demo explicitly displays a basic text editor; it is not Code-OSS. The archive must include upstream license notices. Do not redistribute upstream binaries until their licensing/source obligations have been reviewed.
 
 ## Deployment
 

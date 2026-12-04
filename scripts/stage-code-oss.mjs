@@ -191,7 +191,7 @@ const indexHtmlContent = `<!DOCTYPE html>
         applicationName: "code-oss",
         dataFolderName: ".vscode-oss",
         version: "1.138.0",
-        // The platform distribution deliberately omits cloud chat/skill
+        // The workspace distribution deliberately omits cloud chat/skill
         // extensions. Do not let the upstream default product metadata
         // request files that are absent from this pinned offline package.
         builtInExtensions: [],
@@ -200,7 +200,7 @@ const indexHtmlContent = `<!DOCTYPE html>
         // cross-origin requests that cannot work from the isolated app.
         extensionsGallery: null,
         // Do not fetch the upstream Copilot/chat participant registry from
-        // an offline platform distribution.
+        // an offline workspace distribution.
         chatParticipantRegistry: null,
         // Keep the extension-host iframe on the pinned local distribution;
         // the upstream default points at vscode-cdn.net.
@@ -209,7 +209,7 @@ const indexHtmlContent = `<!DOCTYPE html>
       },
       configurationDefaults: {
         "workbench.colorTheme": "Default Dark Modern",
-        // The parent React workbench owns the terminal surface. These defaults
+        // The host workspace owns the terminal surface. These defaults
         // prevent native terminal sessions from being revived if user data
         // exists, while the scoped style below removes the native panel.
         "terminal.integrated.tabs.enabled": false,
@@ -234,8 +234,8 @@ const indexHtmlContent = `<!DOCTYPE html>
     async function applyInitialFiles(msg) {
       if (!msg.files || typeof msg.files !== "object") return;
 
-      const isInitialApply = !filesApplied;
-      await writeFilesToIndexedDb(msg.files, !isInitialApply);
+      await commands.executeCommand("workbench.action.closeAllEditors");
+      await writeFilesToIndexedDb(msg.files, true);
       const fileKeys = Object.keys(msg.files);
       const active = msg.activePath || fileKeys[0];
       // The Code-OSS file service can still be opening its workspace provider
@@ -262,7 +262,10 @@ const indexHtmlContent = `<!DOCTYPE html>
         }
       }
 
-      if (filesApplied) return;
+      if (filesApplied || !fileKeys.length) {
+        window.parent.postMessage({ type: "code-oss:files-applied", activePath: active }, window.location.origin);
+        return;
+      }
 
       for (let attempt = 0; attempt < 20; attempt++) {
         if (document.querySelector(".monaco-editor")) {
@@ -272,6 +275,7 @@ const indexHtmlContent = `<!DOCTYPE html>
         }
         await delay(250);
       }
+      throw new Error("Code-OSS editor did not open the workspace file.");
     }
 
     try {
@@ -284,7 +288,7 @@ const indexHtmlContent = `<!DOCTYPE html>
       // uses the parent workbench's direct TryNix PTY instead. Hide the native
       // panel so users cannot open a second, disconnected terminal.
       const nativePanelStyle = document.createElement("style");
-      nativePanelStyle.id = "platform-disable-native-terminal-panel";
+      nativePanelStyle.id = "webide-disable-native-terminal-panel";
       nativePanelStyle.textContent =
         "#workbench\\.parts\\.panel, .monaco-workbench > .part.panel, .monaco-workbench [aria-label^='Toggle Panel'] { display: none !important; }";
       document.head.appendChild(nativePanelStyle);

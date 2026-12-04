@@ -1,0 +1,53 @@
+name: Code-OSS source build and acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  code-oss:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: microsoft/vscode
+          ref: 7debcd0e2acdea1c52de81bf9ee1620444407dda
+          path: .data/vscode
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.0'
+      - name: Build upstream Code-OSS Web
+        working-directory: .data/vscode
+        run: |
+          npm ci
+          npm run gulp vscode-web-min
+      - name: Verify expected editor entry and stage archive
+        run: |
+          root=.data/vscode-web
+          test -f "$root/out/vs/workbench/workbench.web.main.internal.js"
+          test -f "$root/out/vs/workbench/workbench.web.main.internal.css"
+          cp .data/vscode/LICENSE.txt "$root/LICENSE.txt"
+          cp .data/vscode/ThirdPartyNotices.txt "$root/ThirdPartyNotices.txt"
+          tar -czf "$RUNNER_TEMP/code-oss.tgz" -C "$root" .
+          echo "CODE_OSS_ARCHIVE=$RUNNER_TEMP/code-oss.tgz" >> "$GITHUB_ENV"
+          echo "CODE_OSS_SHA256=$(sha256sum "$RUNNER_TEMP/code-oss.tgz" | cut -d ' ' -f1)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm run build:runtime
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          WEBIDE_REAL_RUNTIME: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code-oss-acceptance
+          path: |
+            playwright-report/
+            test-results/
+            ${{ runner.temp }}/code-oss.tgz
