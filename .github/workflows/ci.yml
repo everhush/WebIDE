@@ -25,6 +25,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Record runtime dependency audit
         run: npm audit --omit=dev --json > dependency-audit.json || true
+        shell: bash
+      - name: Print dependency audit summary
+        run: node -e 'const a=require("./dependency-audit.json"); console.log(JSON.stringify(a.metadata)); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));'
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
