@@ -17,7 +17,7 @@ node scripts/stage-upstream.mjs .data/trynix-site .data/pinned-runtime
 WEBIDE_ASSET_DIR=.data/pinned-runtime npm run build:runtime
 ```
 
-Obtain the trusted Code-OSS Web 1.138.0 archive from the [passing source build](https://github.com/imxade/WebIDE/actions/runs/47261328593/artifacts/15807300623), or reproduce it using [.github/workflows/code-oss.yml](../.github/workflows/code-oss.yml). Extract the GitHub artifact ZIP to obtain `code-oss.tgz`. Verify the expected archive SHA-256 from the workflow before staging. The reused archive has SHA-256 `a1256dc1c62218ec1349ded148ed14f7ce5ac56ac4ac50c5fe11f9053cbd0f97`.
+Obtain the trusted Code-OSS Web 1.138.0 archive from the [passing source build](https://github.com/everhush/WebIDE/actions/runs/47261328593/artifacts/15807300623), or reproduce it using [.github/workflows/code-oss.yml](../.github/workflows/code-oss.yml). Extract the GitHub artifact ZIP to obtain `code-oss.tgz`. Verify the expected archive SHA-256 from the workflow before staging. The reused archive has SHA-256 `a1256dc1c62218ec1349ded148ed14f7ce5ac56ac4ac50c5fe11f9053cbd0f97`.
 
 ```sh
 export CODE_OSS_ARCHIVE=/absolute/path/to/code-oss.tgz
@@ -63,7 +63,7 @@ Keep package selection and application-specific launch scripts in the environmen
 
 The existing showcase chooses a pinned Python closure for its sample workspace. That choice belongs to the demo host, not the core SDK. The manifest-based API is implemented. Broader interoperability, runtime switching through the same host, and additional language or framework conformance still require real-browser acceptance. A Nix package's availability alone does not establish compatibility.
 
-Track this work in [SDK architecture #1](https://github.com/imxade/WebIDE/issues/1), [framework conformance #4](https://github.com/imxade/WebIDE/issues/4), [Node.js and Bun #5](https://github.com/imxade/WebIDE/issues/5), [toolchain conformance #7](https://github.com/imxade/WebIDE/issues/7), [browser acceptance #12](https://github.com/imxade/WebIDE/issues/12) and [artifact releases #13](https://github.com/imxade/WebIDE/issues/13).
+Track this work in [SDK architecture #1](https://github.com/everhush/WebIDE/issues/1), [framework conformance #4](https://github.com/everhush/WebIDE/issues/4), [Node.js and Bun #5](https://github.com/everhush/WebIDE/issues/5), [toolchain conformance #7](https://github.com/everhush/WebIDE/issues/7), [browser acceptance #12](https://github.com/everhush/WebIDE/issues/12) and [artifact releases #13](https://github.com/everhush/WebIDE/issues/13).
 
 ## Validation
 
@@ -73,7 +73,7 @@ npm run test:e2e
 WEBIDE_REAL_RUNTIME=1 npm run test:e2e
 ```
 
-The full real workbench test requires the editor archive environment variables and built runtime. The runtime-only test runs when the editor archive is absent. The smoke test alone does not establish real VM or editor support. See the [final passing workflow](https://github.com/imxade/WebIDE/actions/runs/47261328593) for videos, traces, screenshots and acceptance timing. CI uses upstream non-mangling build tasks because the pinned upstream private-field mangler failed. The source build applies explicit type annotations to three upstream test-only initializers. Retain upstream license notices and review redistribution obligations.
+The full real workbench test requires the editor archive environment variables and built runtime. The runtime-only test runs when the editor archive is absent. The smoke test alone does not establish real VM or editor support. See the [final passing workflow](https://github.com/everhush/WebIDE/actions/runs/47261328593) for videos, traces, screenshots and acceptance timing. CI uses upstream non-mangling build tasks because the pinned upstream private-field mangler failed. The source build applies explicit type annotations to three upstream test-only initializers. Retain upstream license notices and review redistribution obligations.
 
 ## Deploy two static origins
 

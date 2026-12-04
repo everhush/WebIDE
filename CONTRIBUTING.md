@@ -1,6 +1,6 @@
 # Contributing to WebIDE
 
-WebIDE aims to make real Linux development environments accessible directly in a browser. The engine and editor must remain independent of the programming language, framework and application being run. Read the [development guide](docs/DEVELOPMENT.md) and [open issues](https://github.com/imxade/WebIDE/issues) before choosing work.
+WebIDE aims to make real Linux development environments accessible directly in a browser. The engine and editor must remain independent of the programming language, framework and application being run. Read the [development guide](docs/DEVELOPMENT.md) and [open issues](https://github.com/everhush/WebIDE/issues) before choosing work.
 
 ## Development and review
 
@@ -21,9 +21,9 @@ For performance comparisons, report cold startup, warm startup, reload, first su
 
 ## GSoC 2027 prototype
 
-Choose a coherent working prototype addressing any meaningful subset of the [WebIDE issues](https://github.com/imxade/WebIDE/issues) within the project's vision. Explain the chosen scope, motivation and remaining work. The existing Python showcase is a baseline, not a required runtime or a completed solution to every issue.
+Choose a coherent working prototype addressing any meaningful subset of the [WebIDE issues](https://github.com/everhush/WebIDE/issues) within the project's vision. Explain the chosen scope, motivation and remaining work. The existing Python showcase is a baseline, not a required runtime or a completed solution to every issue.
 
-Submit one consolidated prototype to [prototype-gsoc-2027](https://github.com/imxade/WebIDE/tree/prototype-gsoc-2027/PROTOTYPE), inside `PROTOTYPE/<your GitHub username>/`, with a PR title beginning `[PROTOTYPE]`. Include reproducible setup and test steps, source, exact environment configuration, a full prototype showcase video and a working deployed URL for independent reviewer testing. Keep the deployed build tied to the submitted revision and provide safe access instructions. No paid resources are required. Discuss accessible alternatives with mentors if a suitable free deployment is unavailable.
+Submit one consolidated prototype to [prototype-gsoc-2027](https://github.com/everhush/WebIDE/tree/prototype-gsoc-2027/PROTOTYPE), inside `PROTOTYPE/<your GitHub username>/`, with a PR title beginning `[PROTOTYPE]`. Include reproducible setup and test steps, source, exact environment configuration, a full prototype showcase video and a working deployed URL for independent reviewer testing. Keep the deployed build tied to the submitted revision and provide safe access instructions. No paid resources are required. Discuss accessible alternatives with mentors if a suitable free deployment is unavailable.
 
 Read the [community rules](https://discord.com/channels/1576086775686893618/1576086775686893620) and [submission instructions](https://discord.com/channels/1576086775686893618/1577000795696799784). GSoC participation is prospective and subject to official acceptance, eligibility and rules. A prototype is application evidence, not a substitute for work during the approved program period. Agree on meaningful remaining scope with mentors. A merged prototype or prior work does not guarantee acceptance.
 

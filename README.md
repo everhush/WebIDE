@@ -2,7 +2,7 @@
 
 **Run Linux, write code and preview web applications directly in your browser.** WebIDE is an open source browser IDE built with Code-OSS (the open source foundation of Visual Studio Code), WebAssembly and a real x86-64 Linux virtual machine. No desktop installation, remote development machine or cloud execution server is required.
 
-[**Try WebIDE in your browser**](https://webide-linux.vercel.app) · [Watch the showcase and view test evidence](https://github.com/imxade/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/imxade/WebIDE/issues)
+[**Try WebIDE in your browser**](https://webide-linux.vercel.app) · [Watch the showcase and view test evidence](https://github.com/everhush/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/everhush/WebIDE/issues)
 
 ![WebIDE running Python inside an integrated Linux terminal in the browser while Chrome DevTools is set to Offline](docs/images/offline-linux.webp)
 
@@ -95,7 +95,7 @@ An application embedding WebIDE can supply an independently built, versioned Nix
 
 For example, an environment author could define a Python environment, a Node.js environment for a web project, or an environment containing Rust and its build tools. The Nix configuration determines what is available in Linux. Each toolchain and framework must still be tested for compatibility with the browser VM.
 
-See the [environment artifact contract](docs/DEVELOPMENT.md#environment-artifact-contract) and [runtime conformance issues](https://github.com/imxade/WebIDE/issues/7). The current showcase validates Python. Other environments remain conformance work, not built-in runtime modes.
+See the [environment artifact contract](docs/DEVELOPMENT.md#environment-artifact-contract) and [runtime conformance issues](https://github.com/everhush/WebIDE/issues/7). The current showcase validates Python. Other environments remain conformance work, not built-in runtime modes.
 
 ## Current scope
 
@@ -117,13 +117,13 @@ See the [development and deployment guide](docs/DEVELOPMENT.md) to run the full 
 
 ## Verified in real browsers
 
-The project uses Playwright and GitHub Actions to test actual Linux boot, file edits, Python execution, workspace reset and HTTP previews. [View the passing native workbench acceptance run](https://github.com/imxade/WebIDE/actions/runs/47261328593) or [download its video and screenshots](https://github.com/imxade/WebIDE/actions/runs/47261328593/artifacts/15806269968).
+The project uses Playwright and GitHub Actions to test actual Linux boot, file edits, Python execution, workspace reset and HTTP previews. [View the passing native workbench acceptance run](https://github.com/everhush/WebIDE/actions/runs/47261328593) or [download its video and screenshots](https://github.com/everhush/WebIDE/actions/runs/47261328593/artifacts/15806269968).
 
 ## Contribute
 
 Choose an issue that interests you, read the [contribution and evidence requirements](CONTRIBUTING.md), and demonstrate your changes in a real browser. The SDK and editor use configurable Nix environments rather than hardcoded language support.
 
-For prospective GSoC 2027 contributors, see the [prototype submission branch](https://github.com/imxade/WebIDE/tree/prototype-gsoc-2027/PROTOTYPE). Choose a working prototype based on the project vision and issues. Submit a full showcase video, a live deployed prototype and reproducible evidence. Selection depends on official program eligibility, organization acceptance and mentor review.
+For prospective GSoC 2027 contributors, see the [prototype submission branch](https://github.com/everhush/WebIDE/tree/prototype-gsoc-2027/PROTOTYPE). Choose a working prototype based on the project vision and issues. Submit a full showcase video, a live deployed prototype and reproducible evidence. Selection depends on official program eligibility, organization acceptance and mentor review.
 
 ## License and credits
 
