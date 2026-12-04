@@ -22,9 +22,11 @@ test('@real native Code-OSS workbench, Linux terminal and file round-trip',async
   await page.keyboard.press('Control+Shift+p');await page.keyboard.type('Linux: Open Port');await page.keyboard.press('Enter');
   const input=page.locator('.quick-input-widget input').filter({visible:true});await expect(input).toBeVisible();await input.fill('3000');
   const opened=page.context().waitForEvent('page',{timeout:60000});await input.press('Enter');
-  // Preserve Code-OSS's external-site consent dialog; the preview origin is separate.
+  // Public external origins require consent, but loopback is already trusted by Code-OSS.
+  // Handle either path without disabling the security prompt or weakening the preview assertion.
   const confirm=page.getByRole('button',{name:'Open',exact:true});
-  await expect(confirm).toBeVisible({timeout:30000});await confirm.click();
+  const outcome=await Promise.race([opened.then(()=> 'opened' as const),confirm.waitFor({state:'visible',timeout:60000}).then(()=> 'confirm' as const)]);
+  if(outcome==='confirm')await confirm.click();
   const preview=await opened;await expect(preview.getByRole('heading',{name:'Hello from the Linux guest'})).toBeVisible({timeout:60000});
   await preview.screenshot({path:testInfo.outputPath('guest-http-preview.png')});
 });
