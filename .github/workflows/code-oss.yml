@@ -42,6 +42,19 @@ jobs:
         working-directory: .data/vscode
         run: |
           npm ci
+          # Upstream's pinned revision has three self-referential test initializers
+          # rejected by its own compiler. Add types only to those test variables.
+          node --input-type=module - <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const p='src/vs/platform/agentHost/test/node/codex/codexProviderConfiguration.test.ts';
+          const original=readFileSync(p,'utf8');
+          const lines=original.split('\n');
+          for(const n of [138,148,156]){
+            if(!lines[n-1].includes('const client = new TestConfigurationClient('))throw Error('Unexpected upstream test revision at '+n);
+            lines[n-1]=lines[n-1].replace('const client =','const client: TestConfigurationClient =');
+          }
+          writeFileSync(p,lines.join('\n'));
+          JS
           npm run gulp compile-build-without-mangling
           npm run gulp vscode-web-ci
       - name: Verify expected editor entry and stage archive
@@ -54,6 +67,12 @@ jobs:
           tar -czf "$RUNNER_TEMP/code-oss.tgz" -C "$root" .
           echo "CODE_OSS_ARCHIVE=$RUNNER_TEMP/code-oss.tgz" >> "$GITHUB_ENV"
           echo "CODE_OSS_SHA256=$(sha256sum "$RUNNER_TEMP/code-oss.tgz" | cut -d ' ' -f1)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinned-code-oss-web
+          path: ${{ runner.temp }}/code-oss.tgz
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
