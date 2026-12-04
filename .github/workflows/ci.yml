@@ -1,0 +1,71 @@
+name: Workspace CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: npm pack
+      - name: Independent package consumer
+        run: |
+          mkdir -p /tmp/webide-consumer
+          cd /tmp/webide-consumer
+          npm init -y
+          npm install "$GITHUB_WORKSPACE"/imxade-webide-*.tgz
+          node --input-type=module -e "import {TryNixEnvironment, CodeOssEditor} from '@imxade/webide'; if(!TryNixEnvironment || !CodeOssEditor) process.exit(1)"
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdk-smoke
+          path: |
+            playwright-report/
+            *.tgz
+  real-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Stage checksum-verified Code-OSS archive if configured
+        env:
+          ARCHIVE_URL: ${{ vars.CODE_OSS_ARCHIVE_URL }}
+          ARCHIVE_SHA: ${{ vars.CODE_OSS_SHA256 }}
+        run: |
+          if [ -n "$ARCHIVE_URL" ]; then
+            curl --fail --location --proto '=https' --proto-redir '=https' "$ARCHIVE_URL" -o "$RUNNER_TEMP/code-oss.tgz"
+            echo "CODE_OSS_ARCHIVE=$RUNNER_TEMP/code-oss.tgz" >> "$GITHUB_ENV"
+            echo "CODE_OSS_SHA256=$ARCHIVE_SHA" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Code-OSS archive not configured; editor integration is not validated."
+          fi
+      - run: npm run build
+      - run: npm run build:runtime
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          WEBIDE_REAL_RUNTIME: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-runtime-evidence
+          path: |
+            playwright-report/
+            test-results/

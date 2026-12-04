@@ -1,0 +1,55 @@
+# WebIDE
+
+An experimental embeddable browser Linux workspace: TryNix/QEMU-Wasm, a typed execution API, Code-OSS Web integration and a standalone playground.
+
+## Development
+
+Node 22.18+ is required.
+
+```sh
+npm install
+npm run typecheck
+npm run build
+npm test
+npm run build:runtime
+node scripts/serve.mjs dist/runtime 3001
+# separate terminal
+npm run dev
+```
+
+Open http://127.0.0.1:3000. The sample pins a signed Nix Python closure. Change the manifest to experiment with other immutable environments. Real VM readiness is confirmed by a shell command; no simulated execution is used.
+
+## Embedding
+
+```ts
+import { TryNixEnvironment, CodeOssEditor, type EnvironmentArtifact } from '@imxade/webide';
+
+async function start(container: HTMLElement, artifact: EnvironmentArtifact, runtimeOrigin: string) {
+  const session = await new TryNixEnvironment(container, runtimeOrigin).start(artifact);
+  await session.fs.write('hello.txt', 'Hello Linux');
+  console.log(await session.exec('cat hello.txt'));
+  return session; // caller must dispose when finished
+}
+```
+
+The host owns lifecycle and project inputs. The runtime exposes filesystem, exec, spawn/stop, terminal, HTTP preview, reset and dispose. The CodeOssEditor adapter accepts and returns workspace file snapshots; the host coordinates synchronization.
+
+Build the SDK with `npm run build:sdk`; `npm pack` produces a package tarball that excludes large runtime/editor assets. The SDK is not yet published to npm.
+
+## Runtime and editor assets
+
+The runtime builder verifies every pinned upstream asset before applying compatibility patches. If an upstream URL changes, use `WEBIDE_ASSET_DIR` containing the exact pinned files, not a different version. The upstream source and engine revision are in runtime/engine-pins.json. Do not bypass hashes.
+
+For Code-OSS, supply an independently obtained trusted compatible Web 1.138.0 archive and its SHA-256 using `CODE_OSS_ARCHIVE` and `CODE_OSS_SHA256`, then run `npm run build`. Without the archive the demo explicitly displays a basic text editor; it is not Code-OSS. The archive must include upstream license notices. Do not redistribute upstream binaries until their licensing/source obligations have been reviewed.
+
+## Deployment
+
+Deploy the playground to Vercel with the included configuration. Deploy dist/runtime independently to a separate HTTPS origin with appropriate cross-origin isolation, CORS and resource-policy headers (see scripts/serve.mjs). Set WEBIDE_RUNTIME_ORIGIN at playground build time and WEBIDE_APP_ORIGINS when building the runtime. Configure the app's Permissions-Policy to delegate cross-origin isolation to the exact runtime origin. Do not host untrusted previews on the app origin.
+
+The playground and runtime are static; no application credentials or external execution service are required. Code-OSS requires trusted same-origin assets; its browser-local storage should not contain secrets. Guest networking is offline by default. Review the runtime/preview security boundary before public deployment.
+
+## Validation
+
+`npm run test:e2e` runs the browser shell smoke tests. `WEBIDE_REAL_RUNTIME=1 npm run test:e2e` requires built runtime assets and checks a real Linux command, file round-trip, HTTP preview, reset and disposal. CI separates SDK/package tests from real VM acceptance, with traces and readiness receipts. Code-OSS checks require the archive to be supplied. A passing smoke test alone does not establish VM or editor support.
+
+The project is prerelease and not production-ready until real-runtime and Code-OSS acceptance pass. Runtime/framework expansion is tracked separately.
