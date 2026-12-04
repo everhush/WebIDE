@@ -1,0 +1,11 @@
+import { build } from 'esbuild';
+import { mkdir, cp } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+const root='dist/demo';
+await mkdir(root,{recursive:true});
+const runtimeOrigin=new URL(process.env.WEBIDE_RUNTIME_ORIGIN ?? 'http://127.0.0.1:3001').origin;
+await build({entryPoints:['demo/main.ts'],bundle:true,format:'esm',platform:'browser',outfile:root+'/app.js',target:'es2022',define:{'__RUNTIME_ORIGIN__':JSON.stringify(runtimeOrigin),'__CODE_OSS_AVAILABLE__':JSON.stringify(Boolean(process.env.CODE_OSS_ARCHIVE))}});
+await cp('demo/index.html',root+'/index.html');
+await cp('demo/style.css',root+'/style.css');
+await cp('node_modules/@xterm/xterm/css/xterm.css',root+'/xterm.css');
+if(process.env.CODE_OSS_ARCHIVE) execFileSync(process.execPath,['scripts/stage-code-oss.mjs'],{stdio:'inherit'});
