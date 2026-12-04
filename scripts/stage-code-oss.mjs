@@ -72,6 +72,9 @@ const indexHtmlContent = `<!DOCTYPE html>
   </script>
   <script src="./out/nls.messages.js"></script>
   <script type="module">
+    const workspaceId = new URLSearchParams(location.search).get("workspace");
+    if (!workspaceId || !/^[a-f0-9-]{36}$/.test(workspaceId)) throw new Error("Missing workspace identifier");
+    const workspaceRoot = "/workspace-" + workspaceId;
     import { create, URI, commands } from "./out/vs/workbench/workbench.web.main.internal.js";
 
     const container = document.getElementById("workbench-container");
@@ -103,12 +106,12 @@ const indexHtmlContent = `<!DOCTYPE html>
           const store = tx.objectStore("vscode-userdata-store");
           const encoder = new TextEncoder();
           const workspaceKeys = new Set(
-            Object.keys(files).map((path) => "/workspace/" + path.replace(/^\\/+/, "")),
+            Object.keys(files).map((path) => (workspaceRoot + "/") + path.replace(/^\\/+/, "")),
           );
           const writeFiles = () => {
             for (const [path, content] of Object.entries(files)) {
               const clean = path.replace(/^\\/+/, "");
-              const key = "/workspace/" + clean;
+              const key = (workspaceRoot + "/") + clean;
               store.put(encoder.encode(content), key);
             }
           };
@@ -116,7 +119,7 @@ const indexHtmlContent = `<!DOCTYPE html>
             const keysReq = store.getAllKeys();
             keysReq.onsuccess = () => {
               for (const key of keysReq.result) {
-                if (typeof key === "string" && key.startsWith("/workspace/") && !workspaceKeys.has(key)) {
+                if (typeof key === "string" && key.startsWith((workspaceRoot + "/")) && !workspaceKeys.has(key)) {
                   store.delete(key);
                 }
               }
@@ -163,8 +166,8 @@ const indexHtmlContent = `<!DOCTYPE html>
             const cursor = e.target.result;
             if (cursor) {
               const key = String(cursor.key);
-              if (key.startsWith("/workspace/")) {
-                const relPath = key.slice("/workspace/".length);
+              if (key.startsWith((workspaceRoot + "/"))) {
+                const relPath = key.slice((workspaceRoot + "/").length);
                 if (cursor.value instanceof Uint8Array) {
                   files[relPath] = decoder.decode(cursor.value);
                 }
@@ -219,7 +222,7 @@ const indexHtmlContent = `<!DOCTYPE html>
       },
       workspaceProvider: {
         workspace: {
-          folderUri: URI.parse("vscode-userdata:/workspace")
+          folderUri: URI.parse(("vscode-userdata:" + workspaceRoot))
         },
         trusted: true,
         open: async () => true
@@ -248,14 +251,14 @@ const indexHtmlContent = `<!DOCTYPE html>
       for (const p of fileKeys) {
         if (p !== active) {
           try {
-            const uri = URI.parse("vscode-userdata:/workspace/" + p.replace(/^\\/+/, ""));
+            const uri = URI.parse(("vscode-userdata:" + workspaceRoot + "/") + p.replace(/^\\/+/, ""));
             await commands.executeCommand("vscode.open", uri, { preview: false });
           } catch {}
         }
       }
       if (active) {
         try {
-          const uri = URI.parse("vscode-userdata:/workspace/" + active.replace(/^\\/+/, ""));
+          const uri = URI.parse(("vscode-userdata:" + workspaceRoot + "/") + active.replace(/^\\/+/, ""));
           await commands.executeCommand("vscode.open", uri);
         } catch (openErr) {
           console.warn("Could not open initial file:", openErr);
@@ -326,7 +329,7 @@ const indexHtmlContent = `<!DOCTYPE html>
           case "code-oss:open-file": {
             if (typeof msg.path === "string") {
               try {
-                const uri = URI.parse("vscode-userdata:/workspace/" + msg.path.replace(/^\\/+/, ""));
+                const uri = URI.parse(("vscode-userdata:" + workspaceRoot + "/") + msg.path.replace(/^\\/+/, ""));
                 await commands.executeCommand("vscode.open", uri);
                 window.parent.postMessage({ type: "code-oss:file-opened", path: msg.path }, window.location.origin);
               } catch (e) {
@@ -339,7 +342,7 @@ const indexHtmlContent = `<!DOCTYPE html>
             if (typeof msg.path === "string") {
               await writeFilesToIndexedDb({ [msg.path]: msg.content ?? "" });
               try {
-                const uri = URI.parse("vscode-userdata:/workspace/" + msg.path.replace(/^\\/+/, ""));
+                const uri = URI.parse(("vscode-userdata:" + workspaceRoot + "/") + msg.path.replace(/^\\/+/, ""));
                 await commands.executeCommand("vscode.open", uri);
               } catch {}
             }

@@ -5,12 +5,16 @@ export class CodeOssEditor {
   private pending = false;
   private disposed = false;
   private cancel?: () => void;
+  private readonly readiness: Promise<unknown>;
   constructor(container: HTMLElement, url = "/code-oss/index.html") {
     const target = new URL(url, location.href);
     if (target.origin !== location.origin) throw new Error("Code-OSS must use the app origin.");
     this.frame = document.createElement("iframe");
     this.frame.title = "Code-OSS Web";
+    target.searchParams.set('workspace',crypto.randomUUID());
     this.frame.src = target.href;
+    this.readiness = this.request("", "code-oss:ready", {}, false);
+    void this.readiness.catch(()=>{});
     container.append(this.frame);
   }
   private request(type: string, response: string, data: object = {}, send = true): Promise<any> {
@@ -35,12 +39,14 @@ export class CodeOssEditor {
       if(send) this.frame.contentWindow?.postMessage({ type, ...data }, location.origin);
     });
   }
-  ready() { return this.request("", "code-oss:ready", {}, false); }
+  ready() { return this.readiness; }
   async load(files: Record<string,string>, activePath?: string) {
+    await this.readiness;
     for (const path of Object.keys(files)) workspacePathSchema.parse(path);
     await this.request("code-oss:init-files", "code-oss:files-applied", { files, activePath });
   }
   async save(): Promise<Record<string,string>> {
+    await this.readiness;
     const response = await this.request("code-oss:request-save", "code-oss:save-response");
     if (!response.files || typeof response.files !== "object") throw Error("Invalid editor files.");
     const result: Record<string,string> = Object.create(null);

@@ -3,6 +3,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate_ref:
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -11,6 +16,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_ref || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -18,6 +26,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+      - run: npm run build:vercel
+        env:
+          WEBIDE_DEPLOY_TARGET: playground
+          WEBIDE_RUNTIME_ORIGIN: https://runtime.example.com
       - run: npm pack
       - name: Independent package consumer
         run: |
@@ -25,6 +37,8 @@ jobs:
           cd /tmp/webide-consumer
           npm init -y
           npm install "$GITHUB_WORKSPACE"/imxade-webide-*.tgz
+          printf "import { TryNixEnvironment, createEnvironmentArtifact, type WorkspaceSession } from '@imxade/webide'; const factory: typeof TryNixEnvironment = TryNixEnvironment; void factory; void createEnvironmentArtifact; let session: WorkspaceSession | undefined; void session;" > consumer.ts
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler consumer.ts
           node --input-type=module -e "import {TryNixEnvironment, CodeOssEditor} from '@imxade/webide'; if(!TryNixEnvironment || !CodeOssEditor) process.exit(1)"
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -40,6 +54,9 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_ref || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

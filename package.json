@@ -23,7 +23,8 @@
     "build": "npm run build:sdk && node scripts/build-demo.mjs",
     "build:runtime": "node scripts/build-runtime.mjs",
     "test:e2e": "playwright test",
-    "dev": "node scripts/serve.mjs dist/demo 3000"
+    "dev": "node scripts/serve.mjs dist/demo 3000",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "dependencies": {
     "zod": "4.1.12",

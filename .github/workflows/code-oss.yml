@@ -1,6 +1,11 @@
 name: Code-OSS source build and acceptance
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate_ref:
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -9,6 +14,9 @@ jobs:
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_ref || github.sha }}
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: microsoft/vscode
