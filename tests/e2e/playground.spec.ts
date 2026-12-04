@@ -22,6 +22,9 @@ test('@real native Code-OSS workbench, Linux terminal and file round-trip',async
   await page.keyboard.press('Control+Shift+p');await page.keyboard.type('Linux: Open Port');await page.keyboard.press('Enter');
   const input=page.locator('.quick-input-widget input').filter({visible:true});await expect(input).toBeVisible();await input.fill('3000');
   const opened=page.context().waitForEvent('page',{timeout:60000});await input.press('Enter');
+  // Preserve Code-OSS's external-site consent dialog; the preview origin is separate.
+  const confirm=page.getByRole('button',{name:'Open',exact:true});
+  await expect(confirm).toBeVisible({timeout:30000});await confirm.click();
   const preview=await opened;await expect(preview.getByRole('heading',{name:'Hello from the Linux guest'})).toBeVisible({timeout:60000});
   await preview.screenshot({path:testInfo.outputPath('guest-http-preview.png')});
 });
