@@ -53,9 +53,10 @@ jobs:
             *.tgz
             package-lock.json
             dependency-audit.json
+            test-results/
   real-runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,6 +79,17 @@ jobs:
             echo "::warning::Code-OSS archive not configured; editor integration is not validated."
           fi
       - run: npm run build
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            extra-substituters = https://trynix.cachix.org
+            extra-trusted-public-keys = trynix.cachix.org-1:xmOWOHz2g/BlpCVQrTEZjSKWPk3S3Dukn1xiSWLidkY=
+      - name: Restore exact upstream runtime assets
+        run: |
+          nix build 'github:fzakaria/trynix/50ce116d230282f66976c183e952970096312525#site' --accept-flake-config --out-link "$RUNNER_TEMP/trynix-site" -L
+          node scripts/stage-upstream.mjs "$RUNNER_TEMP/trynix-site" "$RUNNER_TEMP/webide-assets"
+          echo "WEBIDE_ASSET_DIR=$RUNNER_TEMP/webide-assets" >> "$GITHUB_ENV"
       - run: npm run build:runtime
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -90,3 +102,4 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            ${{ runner.temp }}/webide-assets

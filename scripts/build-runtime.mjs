@@ -19,7 +19,8 @@ for (const file of pins.files) {
     if (!response.ok) throw Error('Asset unavailable: '+file.path+' ('+response.status+')');
     bytes = Buffer.from(await response.arrayBuffer());
   }
-  if (createHash('sha256').update(bytes).digest('hex')!==file.sha256) throw Error('Asset integrity failed: '+file.path);
+  const actual = createHash('sha256').update(bytes).digest('hex');
+  if (actual!==file.sha256) throw Error('Asset integrity failed: '+file.path+' expected '+file.sha256+' received '+actual+'; use the pinned upstream Nix build (see README).');
   await mkdir(dirname(target),{recursive:true}); await writeFile(target,bytes);
 }
 for (const [path, patch] of [['qemu/out.js',applyEngineCompatibility],['upstream/js/cache.js',applyCacheCompatibility]]) {

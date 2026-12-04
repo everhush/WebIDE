@@ -11,7 +11,10 @@ npm install
 npm run typecheck
 npm run build
 npm test
-npm run build:runtime
+# Restore the matching immutable guest image, firmware, and browser dependencies.
+nix build 'github:fzakaria/trynix/50ce116d230282f66976c183e952970096312525#site' --accept-flake-config --out-link .data/trynix-site
+node scripts/stage-upstream.mjs .data/trynix-site .data/pinned-runtime
+WEBIDE_ASSET_DIR=.data/pinned-runtime npm run build:runtime
 node scripts/serve.mjs dist/runtime 3001
 # separate terminal
 npm run dev
@@ -38,7 +41,7 @@ Build the SDK with `npm run build:sdk`; `npm pack` produces a package tarball th
 
 ## Runtime and editor assets
 
-The runtime builder verifies every pinned upstream asset before applying compatibility patches. If an upstream URL changes, use `WEBIDE_ASSET_DIR` containing the exact pinned files, not a different version. The upstream source and engine revision are in runtime/engine-pins.json. Do not bypass hashes.
+The runtime builder verifies every pinned upstream asset before applying compatibility patches. The live upstream site can drift from a historical migration snapshot. CI builds the exact upstream Nix revision and checks every staged file against the original pins. If an upstream URL changes, use `WEBIDE_ASSET_DIR` containing the exact pinned files, not a different version. The upstream source and engine revision are in runtime/engine-pins.json. Do not bypass hashes.
 
 The manual Code-OSS source build and acceptance workflow attempts an independent upstream build at the pinned 1.138.0 source revision, then stages and exercises it; it is experimental until the workflow passes. For Code-OSS, supply an independently obtained trusted compatible Web 1.138.0 archive and its SHA-256 using `CODE_OSS_ARCHIVE` and `CODE_OSS_SHA256`, then run `npm run build`. Without the archive the demo explicitly displays a basic text editor; it is not Code-OSS. The archive must include upstream license notices. Do not redistribute upstream binaries until their licensing/source obligations have been reviewed.
 
@@ -50,7 +53,7 @@ The playground and runtime are static; no application credentials or external ex
 
 ## Validation
 
-`npm run test:e2e` runs the browser shell smoke tests. `WEBIDE_REAL_RUNTIME=1 npm run test:e2e` requires built runtime assets and checks a real Linux command, file round-trip, HTTP preview, reset and disposal. CI separates SDK/package tests from real VM acceptance, with traces and readiness receipts. Code-OSS checks require the archive to be supplied. A passing smoke test alone does not establish VM or editor support.
+`npm run test:e2e` runs the browser shell smoke tests. `WEBIDE_REAL_RUNTIME=1 npm run test:e2e` requires built runtime assets and checks a real Linux command, file round-trip, HTTP preview, reset and disposal. CI separates SDK/package tests from real VM acceptance, with recordings, traces and readiness receipts. Code-OSS checks require the archive to be supplied. A passing smoke test alone does not establish VM or editor support.
 
 The project is prerelease and not production-ready until real-runtime and Code-OSS acceptance pass. Runtime/framework expansion is tracked separately.
 

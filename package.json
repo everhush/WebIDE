@@ -27,15 +27,15 @@
     "build:vercel": "node scripts/build-vercel.mjs"
   },
   "dependencies": {
-    "zod": "4.1.12",
-    "@xterm/xterm": "5.5.0",
-    "@xterm/addon-fit": "0.10.0"
+    "zod": "4.1.12"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
     "esbuild": "0.25.11",
     "typescript": "5.9.3",
-    "@types/node": "22.18.0"
+    "@types/node": "22.18.0",
+    "@xterm/xterm": "5.5.0",
+    "@xterm/addon-fit": "0.10.0"
   },
   "engines": {
     "node": ">=22.18.0"

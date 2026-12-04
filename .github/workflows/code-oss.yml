@@ -2,7 +2,7 @@ name: Code-OSS source build and acceptance
 on:
   push:
     branches: [feat/standalone-workspace]
-    paths: ['.github/workflows/code-oss.yml', 'scripts/stage-code-oss.mjs']
+    paths: ['.github/workflows/code-oss.yml', 'scripts/stage-code-oss.mjs', 'scripts/stage-upstream.mjs', 'runtime/**', 'tests/**', 'src/**']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -14,7 +14,7 @@ permissions:
 jobs:
   code-oss:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +49,17 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            extra-substituters = https://trynix.cachix.org
+            extra-trusted-public-keys = trynix.cachix.org-1:xmOWOHz2g/BlpCVQrTEZjSKWPk3S3Dukn1xiSWLidkY=
+      - name: Restore exact upstream runtime assets
+        run: |
+          nix build 'github:fzakaria/trynix/50ce116d230282f66976c183e952970096312525#site' --accept-flake-config --out-link "$RUNNER_TEMP/trynix-site" -L
+          node scripts/stage-upstream.mjs "$RUNNER_TEMP/trynix-site" "$RUNNER_TEMP/webide-assets"
+          echo "WEBIDE_ASSET_DIR=$RUNNER_TEMP/webide-assets" >> "$GITHUB_ENV"
       - run: npm run build:runtime
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -61,4 +72,5 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            ${{ runner.temp }}/webide-assets
             ${{ runner.temp }}/code-oss.tgz
