@@ -30,13 +30,13 @@ test('@real runtime SDK acceptance without editor assets',async({page},testInfo)
     await call('write','main.py',"print('webide-roundtrip')\n");
     await call('terminalInput','python3 main.py\n');
     let output='';
-    for(let i=0;i<300&&!/(?:^|\r?\n)webide-roundtrip\r?(?:\n|$)/.test(output);i++){await new Promise(r=>setTimeout(r,200));output+=await call('terminalDrain');}
+    for(let i=0;i<300&&!/(?:^|\r*\n)webide-roundtrip\r*(?:\n|$)/.test(output);i++){await new Promise(r=>setTimeout(r,200));output+=await call('terminalDrain');}
     await call('reset');
     const restored=await call('read','main.py');
     return {before,original,output,restored};
   });
-  expect(result.before.status).toBe('Linux ready');
-  expect(result.output).toMatch(/(?:^|\r?\n)webide-roundtrip\r?(?:\n|$)/);
-  expect(result.restored).toBe(result.original);
   await testInfo.attach('readiness',{body:JSON.stringify(result),contentType:'application/json'});
+  expect(result.before.status).toBe('Linux ready');
+  expect(result.output).toMatch(/(?:^|\r*\n)webide-roundtrip\r*(?:\n|$)/);
+  expect(result.restored).toBe(result.original);
 });
