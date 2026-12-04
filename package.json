@@ -1,0 +1,41 @@
+{
+  "name": "@imxade/webide",
+  "version": "0.1.0-alpha.0",
+  "description": "Embeddable browser Linux workspace and Code-OSS playground",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": [
+    "dist/sdk",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/sdk/index.d.ts",
+      "import": "./dist/sdk/index.js"
+    }
+  },
+  "types": "./dist/sdk/index.d.ts",
+  "scripts": {
+    "build:sdk": "tsc -p tsconfig.sdk.json && esbuild src/index.ts --bundle --packages=external --format=esm --platform=browser --outfile=dist/sdk/index.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build": "npm run build:sdk && node scripts/build-demo.mjs",
+    "build:runtime": "node scripts/build-runtime.mjs",
+    "test:e2e": "playwright test",
+    "dev": "node scripts/serve.mjs dist/demo 3000",
+    "build:vercel": "node scripts/build-vercel.mjs"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "esbuild": "0.25.11",
+    "typescript": "5.9.3",
+    "@types/node": "22.18.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

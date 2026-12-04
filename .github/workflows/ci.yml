@@ -1,0 +1,109 @@
+name: Workspace CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate_ref:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Record runtime dependency audit
+        run: npm audit --omit=dev --json > dependency-audit.json || true
+        shell: bash
+      - name: Print dependency audit summary
+        run: node -e 'const a=require("./dependency-audit.json"); console.log(JSON.stringify(a.metadata)); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));'
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: npm run build:vercel
+        env:
+          WEBIDE_DEPLOY_TARGET: playground
+          WEBIDE_RUNTIME_ORIGIN: https://runtime.example.com
+      - run: npm pack
+      - name: Independent package consumer
+        run: |
+          mkdir -p /tmp/webide-consumer
+          cd /tmp/webide-consumer
+          npm init -y
+          npm install "$GITHUB_WORKSPACE"/imxade-webide-*.tgz
+          printf "import { TryNixEnvironment, createEnvironmentArtifact, type WorkspaceSession } from '@imxade/webide'; const factory: typeof TryNixEnvironment = TryNixEnvironment; void factory; void createEnvironmentArtifact; let session: WorkspaceSession | undefined = undefined; void session;" > consumer.ts
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler consumer.ts
+          node --input-type=module -e "import {TryNixEnvironment, CodeOssEditor} from '@imxade/webide'; if(!TryNixEnvironment || !CodeOssEditor) process.exit(1)"
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdk-smoke
+          path: |
+            playwright-report/
+            *.tgz
+            package-lock.json
+            dependency-audit.json
+            test-results/
+  real-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Stage checksum-verified Code-OSS archive if configured
+        env:
+          ARCHIVE_URL: ${{ vars.CODE_OSS_ARCHIVE_URL }}
+          ARCHIVE_SHA: ${{ vars.CODE_OSS_SHA256 }}
+        run: |
+          if [ -n "$ARCHIVE_URL" ]; then
+            curl --fail --location --proto '=https' --proto-redir '=https' "$ARCHIVE_URL" -o "$RUNNER_TEMP/code-oss.tgz"
+            echo "CODE_OSS_ARCHIVE=$RUNNER_TEMP/code-oss.tgz" >> "$GITHUB_ENV"
+            echo "CODE_OSS_SHA256=$ARCHIVE_SHA" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Code-OSS archive not configured; editor integration is not validated."
+          fi
+      - run: npm run build
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            extra-substituters = https://trynix.cachix.org
+            extra-trusted-public-keys = trynix.cachix.org-1:xmOWOHz2g/BlpCVQrTEZjSKWPk3S3Dukn1xiSWLidkY=
+      - name: Restore exact upstream runtime assets
+        run: |
+          nix build 'github:fzakaria/trynix/50ce116d230282f66976c183e952970096312525#site' --accept-flake-config --out-link "$RUNNER_TEMP/trynix-site" -L
+          node scripts/stage-upstream.mjs "$RUNNER_TEMP/trynix-site" "$RUNNER_TEMP/webide-assets"
+          echo "WEBIDE_ASSET_DIR=$RUNNER_TEMP/webide-assets" >> "$GITHUB_ENV"
+      - run: npm run build:runtime
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          WEBIDE_REAL_RUNTIME: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-runtime-evidence
+          path: |
+            playwright-report/
+            test-results/
+            ${{ runner.temp }}/webide-assets
