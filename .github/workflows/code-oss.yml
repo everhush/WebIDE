@@ -67,6 +67,19 @@ jobs:
       - run: npm run test:e2e
         env:
           WEBIDE_REAL_RUNTIME: '1'
+      - name: Package verified inputs for deployment
+        run: |
+          mkdir -p "$RUNNER_TEMP/deploy-inputs"
+          cp -r "$WEBIDE_ASSET_DIR" "$RUNNER_TEMP/deploy-inputs/runtime"
+          cp "$CODE_OSS_ARCHIVE" "$RUNNER_TEMP/deploy-inputs/code-oss.tgz"
+          printf '%s\n' "$CODE_OSS_SHA256" > "$RUNNER_TEMP/deploy-inputs/code-oss.sha256"
+          git rev-parse HEAD > "$RUNNER_TEMP/deploy-inputs/commit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-deploy-inputs
+          path: ${{ runner.temp }}/deploy-inputs/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:

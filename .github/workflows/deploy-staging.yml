@@ -1,0 +1,94 @@
+name: Deploy accepted workspace to Vercel staging
+on:
+  workflow_dispatch:
+    inputs:
+      acceptance_run:
+        description: Successful Code-OSS source build and acceptance run ID for this exact commit
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: webide-staging
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify accepted commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.acceptance_run }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/run.json"); if(r.name!=="Code-OSS source build and acceptance" || r.head_sha!==process.env.GITHUB_SHA || r.conclusion!=="success") throw Error("Full acceptance for this exact commit is required");'
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-deploy-inputs
+          run-id: ${{ inputs.acceptance_run }}
+          github-token: ${{ github.token }}
+          path: .data/deploy-inputs
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Build both static origins
+        env:
+          WEBIDE_APP_ORIGINS: ${{ vars.WEBIDE_APP_ORIGIN }}
+          WEBIDE_RUNTIME_ORIGIN: ${{ vars.WEBIDE_RUNTIME_ORIGIN }}
+        run: |
+          test "$(cat .data/deploy-inputs/commit)" = "$GITHUB_SHA"
+          export WEBIDE_ASSET_DIR="$PWD/.data/deploy-inputs/runtime"
+          export CODE_OSS_ARCHIVE="$PWD/.data/deploy-inputs/code-oss.tgz"
+          export CODE_OSS_SHA256="$(cat .data/deploy-inputs/code-oss.sha256)"
+          WEBIDE_DEPLOY_TARGET=runtime npm run build:vercel
+          mkdir -p .data/staging/runtime/.vercel .data/staging/playground/.vercel
+          mv .vercel/output .data/staging/runtime/.vercel/
+          WEBIDE_DEPLOY_TARGET=playground npm run build:vercel
+          mv .vercel/output .data/staging/playground/.vercel/
+          tar -czf "$RUNNER_TEMP/staging.tgz" -C .data/staging .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: staging-build
+          path: ${{ runner.temp }}/staging.tgz
+          if-no-files-found: error
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: webide-staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: staging-build
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install reviewed Vercel CLI version
+        env:
+          CLI_VERSION: ${{ vars.VERCEL_CLI_VERSION }}
+        run: |
+          [[ "$CLI_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          npm install --global "vercel@$CLI_VERSION"
+          mkdir -p deploy-output
+          tar -xzf staging.tgz -C deploy-output
+      - name: Deploy runtime staging
+        working-directory: deploy-output/runtime
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_RUNTIME_PROJECT_ID }}
+        run: vercel deploy --prebuilt --target=preview --yes
+      - name: Deploy playground staging
+        working-directory: deploy-output/playground
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PLAYGROUND_PROJECT_ID }}
+        run: vercel deploy --prebuilt --target=preview --yes
