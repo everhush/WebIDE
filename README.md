@@ -1,71 +1,114 @@
-# WebIDE
+# WebIDE: Browser IDE with a real Linux environment
 
-An experimental embeddable browser Linux workspace: TryNix/QEMU-Wasm, a typed execution API, Code-OSS Web integration and a standalone playground.
+**Run Linux, write code and preview web applications directly in your browser.** WebIDE is an open source browser IDE built with Code-OSS (the open source foundation of Visual Studio Code), WebAssembly and a real x86-64 Linux virtual machine. No desktop installation, remote development machine or cloud execution server is required.
 
-## Development
+[**Try WebIDE in your browser**](https://webide-playground-imxades-projects.vercel.app) · [Watch the showcase and view test evidence](https://github.com/imxade/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/imxade/WebIDE/issues)
 
-Node 22.18+ is required.
+![WebIDE running Python inside an integrated Linux terminal in the browser while Chrome DevTools is set to Offline](docs/images/offline-linux.webp)
+
+*Actual WebIDE session with the browser network set to Offline after Linux has started. Python runs inside the browser, not on a remote server.*
+
+## Why WebIDE instead of vscode.dev?
+
+The standalone [VS Code for the Web](https://code.visualstudio.com/docs/remote/vscode-web) experience is excellent for browsing and editing code. For a general-purpose execution environment and terminal, it normally needs a connection to another machine or a desktop or cloud development environment.
+
+WebIDE brings that Linux execution environment into the browser itself. It uses [TryNix](https://github.com/fzakaria/trynix) and QEMU compiled to WebAssembly to boot a real Linux guest on your own device, alongside the familiar Code-OSS interface.
+
+| Capability | Standalone vscode.dev | WebIDE |
+| --- | --- | --- |
+| VS Code-style browser editor | Yes | Yes, native Code-OSS |
+| General-purpose Linux VM in the browser | No | Yes |
+| Linux shell without a remote machine | No | Yes |
+| Run native Linux Python | Needs an execution environment or a separate browser runtime | Included in the starter environment |
+| Serve and preview pages from a guest Linux HTTP server | Needs a suitable runtime | Included |
+| Continue running loaded Linux programs offline | No built-in Linux guest | Yes, once the necessary assets are loaded |
+
+This comparison is about the standalone web editor, not VS Code Desktop, Codespaces or Remote Tunnels. WebIDE is not a replacement for every desktop VS Code feature.
+
+## What can you do?
+
+- Write and edit code with the native Code-OSS Explorer, syntax highlighting, editor tabs and command palette.
+- Run Python and Linux shell commands in the integrated terminal.
+- Create, edit, rename and delete text files in the guest workspace.
+- Start an HTTP server inside Linux and preview its pages in another browser tab.
+- Continue local execution after disconnecting from the internet, once the environment is ready.
+- Use the reusable TypeScript SDK to embed browser-local Linux in your own application.
+
+![Native Code-OSS editor with Python source and successful Linux terminal execution captured by Playwright CI](docs/images/code-oss-linux-terminal.png)
+
+## Get started
+
+1. Open the [live WebIDE showcase](https://webide-playground-imxades-projects.vercel.app) in a recent desktop Chromium-based browser such as Chrome or Edge.
+2. Wait until the status bar says **Linux ready**. The first launch downloads the editor, VM and Python environment, so startup depends on your network and device.
+3. Open `main.py` in the Explorer. Change its contents to:
+
+```python
+print("Hello from my browser Linux VM!")
+```
+
+4. Save with **Ctrl+S** (or **Cmd+S** on Mac). In the integrated Linux terminal, run:
+
+```sh
+python3 main.py
+uname -a
+ls
+```
+
+The output comes from the running Linux guest. Your editor and terminal work with the same guest files.
+
+## Run and preview a web application
+
+You can serve the starter `index.html` or edit it to build a small website. From the integrated terminal, start a real Python HTTP server:
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1
+```
+
+Keep the server running. Open the Command Palette with **Ctrl+Shift+P** (or **Cmd+Shift+P** on Mac), choose **Linux: Open Port**, enter `3000` and confirm **Open** if prompted.
+
+WebIDE opens the guest website in a **new browser tab** through its local HTTP preview bridge. Keep the IDE tab open while using the preview. The server runs inside your browser's Linux VM, not on Vercel. Edit and save `index.html`, then refresh the preview to see your changes. Press **Ctrl+C** in the terminal to stop the server.
+
+![Website served by the Python HTTP server inside WebIDE Linux and rendered in a separate browser tab during CI](docs/images/linux-http-preview.png)
+
+An embedded preview panel is not part of the current showcase. The separate-tab workflow is tested end to end.
+
+## Useful commands
+
+| Command Palette action | What it does |
+| --- | --- |
+| Linux: Open Terminal | Show the integrated Linux shell |
+| Linux: Open Port | Open a running guest HTTP server |
+| Linux: Refresh Files | Refresh the Explorer after shell-side edits |
+| Linux: Reset Workspace | Restart Linux and restore starter files |
+
+## How it works
+
+The Code-OSS web editor communicates with a browser-local Linux VM powered by TryNix and QEMU-Wasm. The editor's filesystem provider reads and writes guest files, the integrated terminal connects to the guest shell, and a browser-side HTTP bridge exposes guest ports to sandboxed preview pages. Vercel hosts static application and runtime assets. It does not execute your programs.
+
+An internet connection is needed for initial asset and environment downloads. An already-running VM can execute loaded programs offline. Offline reloads and first-time offline startup are not guaranteed.
+
+## Current scope
+
+WebIDE is an early, working open source showcase. Python and basic Linux commands are verified. The current interface supports UTF-8 text files and one interactive Linux terminal. Additional language environments, full desktop extension compatibility and persistent guest storage are not promised. Save important work elsewhere before refreshing, closing or resetting the workspace. Do not put secrets in the demo.
+
+## Build or embed WebIDE
+
+The repository includes a reusable TypeScript SDK for creating Linux sessions, running commands, managing files and exposing HTTP ports. The SDK is not yet published to npm.
+
+With Node.js 22.18 or newer:
 
 ```sh
 npm install
-npm run typecheck
-npm run build
+npm run build:sdk
 npm test
-# Restore the matching immutable guest image, firmware, and browser dependencies.
-nix build 'github:fzakaria/trynix/50ce116d230282f66976c183e952970096312525#site' --accept-flake-config --out-link .data/trynix-site
-node scripts/stage-upstream.mjs .data/trynix-site .data/pinned-runtime
-WEBIDE_ASSET_DIR=.data/pinned-runtime npm run build:runtime
-node scripts/serve.mjs dist/runtime 3001
-# separate terminal
-npm run dev
 ```
 
-Open http://127.0.0.1:3000. The sample pins a signed Nix Python closure. The showcase uses a fixed, signed starter environment; SDK consumers can supply other immutable manifests. Real VM readiness is confirmed by a shell command; no simulated execution is used.
+See the [development and deployment guide](docs/DEVELOPMENT.md) to run the full IDE locally, obtain the pinned Linux and Code-OSS assets, embed the SDK and deploy your own instance.
 
-## Embedding
+## Verified in real browsers
 
-```ts
-import { TryNixEnvironment, CodeOssEditor, type EnvironmentArtifact } from '@imxade/webide';
+The project uses Playwright and GitHub Actions to test actual Linux boot, file edits, Python execution, workspace reset and HTTP previews. [View the passing native workbench acceptance run](https://github.com/imxade/WebIDE/actions/runs/47261328593) or [download its video and screenshots](https://github.com/imxade/WebIDE/actions/runs/47261328593/artifacts/15806269968).
 
-async function start(container: HTMLElement, artifact: EnvironmentArtifact, runtimeOrigin: string) {
-  const session = await new TryNixEnvironment(container, runtimeOrigin).start(artifact);
-  await session.fs.write('hello.txt', 'Hello Linux');
-  console.log(await session.exec('cat hello.txt'));
-  return session; // caller must dispose when finished
-}
-```
+## License and credits
 
-The host owns lifecycle and project inputs. The runtime exposes filesystem, exec, spawn/stop, terminal, HTTP preview, reset and dispose. The CodeOssEditor adapter accepts and returns workspace file snapshots; the host coordinates synchronization.
-
-Build the SDK with `npm run build:sdk`; `npm pack` produces a package tarball that excludes large runtime/editor assets. The SDK is not yet published to npm.
-
-## Runtime and editor assets
-
-The runtime builder verifies every pinned upstream asset before applying compatibility patches. The live upstream site can drift from a historical migration snapshot. CI builds the exact upstream Nix revision and checks every staged file against the original pins. If an upstream URL changes, use `WEBIDE_ASSET_DIR` containing the exact pinned files, not a different version. The upstream source and engine revision are in runtime/engine-pins.json. Do not bypass hashes.
-
-The manual Code-OSS source build and acceptance workflow attempts an independent upstream build at the pinned 1.138.0 source revision, then stages and exercises it; it is experimental until the workflow passes. For Code-OSS, supply an independently obtained trusted compatible Web 1.138.0 archive and its SHA-256 using `CODE_OSS_ARCHIVE` and `CODE_OSS_SHA256`, then run `npm run build`. Without the archive the demo shows an explicit missing-assets message; there is no substitute editor. The archive must include upstream license notices. Do not redistribute upstream binaries until their licensing/source obligations have been reviewed.
-
-## Deployment
-
-Create two independent Vercel projects from this repository. Use the provided build command in both. For the runtime project set WEBIDE_DEPLOY_TARGET=runtime and WEBIDE_APP_ORIGINS to a comma-separated list of exact HTTPS playground origins. For the playground project set WEBIDE_DEPLOY_TARGET=playground and WEBIDE_RUNTIME_ORIGIN to the exact runtime HTTPS origin. The Build Output API configuration generates cross-origin isolation and CORS headers and delegates isolation to that runtime origin only. Both projects require public static assets (disable deployment authentication for the intended public URLs). Do not host untrusted previews on the app origin. Real deployment verification is required.
-
-The playground and runtime are static; no application credentials or external execution service are required. Code-OSS requires trusted same-origin assets; its browser-local storage should not contain secrets. Guest networking is offline by default. Review the runtime/preview security boundary before public deployment.
-
-## Validation
-
-`npm run test:e2e` runs the browser shell smoke tests. `WEBIDE_REAL_RUNTIME=1 npm run test:e2e` requires built runtime assets and checks a real Linux command and file round-trip; native workbench acceptance requires the upstream archive. CI separates SDK/package tests from real VM acceptance, with recordings, traces and readiness receipts. Code-OSS checks require the archive to be supplied. A passing smoke test alone does not establish VM or editor support.
-
-The project is prerelease and not production-ready until real-runtime and Code-OSS acceptance pass. Runtime/framework expansion is tracked separately.
-
-### Manifest integrity and editor limits
-Use `createEnvironmentArtifact(manifest, starter, manifestUrl)` to create a validated descriptor with the SDK's normalized manifest SHA-256. Both the SDK and runtime reject a mismatch. The URL is provenance metadata; it is not fetched by the runtime. Cache origins must be HTTPS, and signatures are verified before hydration. A manifest hash proves consistency, not trust in the manifest publisher.
-
-The Code-OSS bridge uses a random workspace directory in origin-local IndexedDB for each editor, so file synchronization is scoped to that directory. Files may remain in browser storage after disposal; concurrent-editor behavior still requires physical acceptance. Never load secrets into the workspace. Refresh replaces the editor snapshot, and save explicitly writes text back to the guest. Guest preview documents receive an opaque sandbox even when navigated directly.
-
-### Accepted staging deployment
-The full Code-OSS workflow publishes `verified-deploy-inputs` only after real-browser acceptance succeeds. The manual `Deploy accepted workspace to Vercel staging` workflow verifies that the selected run passed for the exact commit, downloads its verified inputs, and builds both static origins. It deploys only previews, not production. Configure the repo variables `WEBIDE_APP_ORIGIN`, `WEBIDE_RUNTIME_ORIGIN` (exact stable preview HTTPS origins) and a protected `webide-staging` environment with `VERCEL_ORG_ID`, `VERCEL_RUNTIME_PROJECT_ID`, `VERCEL_PLAYGROUND_PROJECT_ID`, a reviewed exact `VERCEL_CLI_VERSION`, and `VERCEL_TOKEN` as an environment secret. Configure the preview aliases to match the two exact origins; do not remove deployment protection until the isolation and real-browser acceptance tests have been reviewed. The same build outputs may also be deployed manually with the Vercel CLI. After deploying, run the real browser flow against the hosted URLs and attach the showcase video before approval.
-
-### Showcase
-The public demo is the upstream Code-OSS workbench, not a custom dashboard. It automatically starts the pinned browser Linux VM and exposes its text workspace through a native VS Code filesystem provider. The Explorer, integrated Linux pseudoterminal, editor, status bar and command palette are Code-OSS UI. Save with Ctrl+S, then run `python3 main.py` in the Linux terminal. Use **Linux: Open Port** for an existing guest HTTP server, **Linux: Refresh Files** for external edits, and **Linux: Reset Workspace** to discard changes. The extension supports a single interactive terminal and UTF-8 text files; binary editing, multiple independent shells, and broader toolchains are outside this initial scope. The workbench will not substitute a fake editor when assets are absent. No Next.js or server is needed for this static showcase.
-
-The trusted QEMU host requires a separate origin and an origin-checked MessageChannel; the sandbox permits same-origin only on that separate runtime host so Chromium can provide SharedArrayBuffer. Guest-generated previews retain an opaque CSP sandbox and never receive the command channel. Do not share the runtime origin with application credentials or untrusted hosted content. The Code-OSS workflow uses the upstream non-mangling build tasks for the initial showcase because the pinned upstream private-field mangler fails. Minification is not a release criterion for this baseline.
+WebIDE is released under the [Apache 2.0 license](LICENSE). It builds on [Code-OSS](https://github.com/microsoft/vscode), [TryNix](https://github.com/fzakaria/trynix), [QEMU](https://www.qemu.org/) and [Nix](https://nixos.org/). Upstream components retain their respective licenses. WebIDE is an independent project and is not an official Microsoft product.
