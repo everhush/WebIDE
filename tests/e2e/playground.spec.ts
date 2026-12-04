@@ -15,6 +15,13 @@ test('@real native Code-OSS workbench, Linux terminal and file round-trip',async
   await page.keyboard.type('python3 main.py');await page.keyboard.press('Enter');
   await expect.poll(async()=>await page.locator('.terminal-instance').first().innerText(),{timeout:90000}).toContain('webide-roundtrip');
   await page.screenshot({path:testInfo.outputPath('terminal-execution.png')});
+  await page.keyboard.type('python3 -m http.server 3000 --bind 127.0.0.1');await page.keyboard.press('Enter');
+  await expect.poll(async()=>await page.locator('.terminal-instance').first().innerText(),{timeout:90000}).toContain('Serving HTTP');
+  await page.keyboard.press('Control+Shift+p');await page.keyboard.type('Linux: Open Port');await page.keyboard.press('Enter');
+  const input=page.locator('.quick-input-widget input').filter({visible:true});await expect(input).toBeVisible();await input.fill('3000');
+  const opened=page.context().waitForEvent('page',{timeout:60000});await input.press('Enter');
+  const preview=await opened;await expect(preview.getByRole('heading',{name:'Hello from the Linux guest'})).toBeVisible({timeout:60000});
+  await preview.screenshot({path:testInfo.outputPath('guest-http-preview.png')});
 });
 
 test('@real runtime SDK acceptance without editor assets',async({page},testInfo)=>{
