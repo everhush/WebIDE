@@ -15,3 +15,27 @@ test('@real native Code-OSS workbench, Linux terminal and file round-trip',async
   await expect.poll(async()=>await page.locator('.terminal-instance').first().innerText(),{timeout:90000}).toContain('webide-roundtrip');
   await page.screenshot({path:testInfo.outputPath('terminal-execution.png')});
 });
+
+test('@real runtime SDK acceptance without editor assets',async({page},testInfo)=>{
+  test.skip(Boolean(process.env.CODE_OSS_ARCHIVE),'Native workbench acceptance covers this case when editor assets exist.');
+  await page.route('http://127.0.0.1:3000/',route=>route.fulfill({contentType:'text/html',headers:{'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'credentialless','Permissions-Policy':'cross-origin-isolated=(self "http://127.0.0.1:3001")'},body:'<!doctype html><html><body>Real SDK test-only host</body></html>'}));
+  await page.goto('/');
+  const result=await page.evaluate(async()=>{
+    const {linuxCommands}=await import(/* @vite-ignore */ '/linux.js');
+    const call=(id:string,...args:unknown[])=>linuxCommands.find((c:{id:string})=>c.id==='webide.host.'+id)!.handler(...args);
+    await call('start');
+    const before=await call('status');
+    const original=await call('read','main.py');
+    await call('write','main.py',"print('webide-roundtrip')\n");
+    await call('terminalInput','python3 main.py\n');
+    let output='';
+    for(let i=0;i<300&&!output.includes('webide-roundtrip');i++){await new Promise(r=>setTimeout(r,200));output+=await call('terminalDrain');}
+    await call('reset');
+    const restored=await call('read','main.py');
+    return {before,original,output,restored};
+  });
+  expect(result.before.status).toBe('Linux ready');
+  expect(result.output).toContain('webide-roundtrip');
+  expect(result.restored).toBe(result.original);
+  await testInfo.attach('readiness',{body:JSON.stringify(result),contentType:'application/json'});
+});

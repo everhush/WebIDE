@@ -20,7 +20,7 @@ node scripts/serve.mjs dist/runtime 3001
 npm run dev
 ```
 
-Open http://127.0.0.1:3000. The sample pins a signed Nix Python closure. Change the manifest to experiment with other immutable environments. Real VM readiness is confirmed by a shell command; no simulated execution is used.
+Open http://127.0.0.1:3000. The sample pins a signed Nix Python closure. The showcase uses a fixed, signed starter environment; SDK consumers can supply other immutable manifests. Real VM readiness is confirmed by a shell command; no simulated execution is used.
 
 ## Embedding
 
@@ -43,7 +43,7 @@ Build the SDK with `npm run build:sdk`; `npm pack` produces a package tarball th
 
 The runtime builder verifies every pinned upstream asset before applying compatibility patches. The live upstream site can drift from a historical migration snapshot. CI builds the exact upstream Nix revision and checks every staged file against the original pins. If an upstream URL changes, use `WEBIDE_ASSET_DIR` containing the exact pinned files, not a different version. The upstream source and engine revision are in runtime/engine-pins.json. Do not bypass hashes.
 
-The manual Code-OSS source build and acceptance workflow attempts an independent upstream build at the pinned 1.138.0 source revision, then stages and exercises it; it is experimental until the workflow passes. For Code-OSS, supply an independently obtained trusted compatible Web 1.138.0 archive and its SHA-256 using `CODE_OSS_ARCHIVE` and `CODE_OSS_SHA256`, then run `npm run build`. Without the archive the demo explicitly displays a basic text editor; it is not Code-OSS. The archive must include upstream license notices. Do not redistribute upstream binaries until their licensing/source obligations have been reviewed.
+The manual Code-OSS source build and acceptance workflow attempts an independent upstream build at the pinned 1.138.0 source revision, then stages and exercises it; it is experimental until the workflow passes. For Code-OSS, supply an independently obtained trusted compatible Web 1.138.0 archive and its SHA-256 using `CODE_OSS_ARCHIVE` and `CODE_OSS_SHA256`, then run `npm run build`. Without the archive the demo shows an explicit missing-assets message; there is no substitute editor. The archive must include upstream license notices. Do not redistribute upstream binaries until their licensing/source obligations have been reviewed.
 
 ## Deployment
 
@@ -53,7 +53,7 @@ The playground and runtime are static; no application credentials or external ex
 
 ## Validation
 
-`npm run test:e2e` runs the browser shell smoke tests. `WEBIDE_REAL_RUNTIME=1 npm run test:e2e` requires built runtime assets and checks a real Linux command, file round-trip, HTTP preview, reset and disposal. CI separates SDK/package tests from real VM acceptance, with recordings, traces and readiness receipts. Code-OSS checks require the archive to be supplied. A passing smoke test alone does not establish VM or editor support.
+`npm run test:e2e` runs the browser shell smoke tests. `WEBIDE_REAL_RUNTIME=1 npm run test:e2e` requires built runtime assets and checks a real Linux command and file round-trip; native workbench acceptance requires the upstream archive. CI separates SDK/package tests from real VM acceptance, with recordings, traces and readiness receipts. Code-OSS checks require the archive to be supplied. A passing smoke test alone does not establish VM or editor support.
 
 The project is prerelease and not production-ready until real-runtime and Code-OSS acceptance pass. Runtime/framework expansion is tracked separately.
 

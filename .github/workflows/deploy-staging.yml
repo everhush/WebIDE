@@ -50,7 +50,7 @@ jobs:
           WEBIDE_DEPLOY_TARGET=runtime npm run build:vercel
           mkdir -p .data/staging/runtime/.vercel .data/staging/playground/.vercel
           mv .vercel/output .data/staging/runtime/.vercel/
-          WEBIDE_DEPLOY_TARGET=playground npm run build:vercel
+          WEBIDE_REQUIRE_CODE_OSS=1 WEBIDE_DEPLOY_TARGET=playground npm run build:vercel
           mv .vercel/output .data/staging/playground/.vercel/
           tar -czf "$RUNNER_TEMP/staging.tgz" -C .data/staging .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

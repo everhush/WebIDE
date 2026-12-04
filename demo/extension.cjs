@@ -4,7 +4,7 @@ const encoder=new TextEncoder(), decoder=new TextDecoder("utf-8",{fatal:true});
 const root=vscode.Uri.parse("webide:/workspace");
 function relative(uri){if(uri.scheme!=="webide"||!(uri.path==="/workspace"||uri.path.startsWith("/workspace/")))throw vscode.FileSystemError.NoPermissions(uri);return uri.path.slice("/workspace".length).replace(/^\//,"");}
 function uri(path){return root.with({path:"/workspace"+(path?"/"+path:"")});}
-let terminal, timer, refreshTimer, subscriptions=[], lastTree="", statusBar, closing=false;
+let terminal, timer, refreshTimer, lastTree="", statusBar, closing=false;
 const emitter=new vscode.EventEmitter();
 async function tree(){return host("tree");}
 async function refresh(){try{const t=await tree();const next=JSON.stringify(t);if(next!==lastTree){lastTree=next;emitter.fire([{type:vscode.FileChangeType.Changed,uri:root}]);}}catch{}}
@@ -21,12 +21,12 @@ const provider={
 };
 function terminalOptions(){
  const write=new vscode.EventEmitter(), end=new vscode.EventEmitter();
- let active=true, ready=false, draining=false;
+ let active=true, ready=false, draining=false, inputQueue=Promise.resolve();
  const pty={
   onDidWrite:write.event,onDidClose:end.event,
   open(){write.fire("Starting browser Linux…\r\n");host("start").then(()=>{if(!active)return;ready=true;write.fire("Linux ready\r\n");return host("terminalInput","\n");}).catch(e=>write.fire("\r\n"+String(e)+"\r\n"));timer=setInterval(async()=>{if(!active||draining)return;draining=true;try{const data=await host("terminalDrain");if(data)write.fire(data);}catch{}finally{draining=false;}},100);},
   close(){active=false;clearInterval(timer);terminal=undefined;write.dispose();end.dispose();},
-  handleInput(input){if(ready)void host("terminalInput",input).catch(e=>write.fire("\r\n"+String(e)+"\r\n"));}
+  handleInput(input){if(ready)inputQueue=inputQueue.then(()=>host("terminalInput",input)).catch(e=>write.fire("\r\n"+String(e)+"\r\n"));}
  };
  return {name:"Linux",pty};
 }
