@@ -4,6 +4,11 @@ on:
     branches: [feat/standalone-workspace]
     paths: ['.github/workflows/code-oss.yml', 'scripts/stage-code-oss.mjs', 'scripts/stage-upstream.mjs', 'runtime/**', 'tests/**', 'src/**', 'demo/**', 'package.json', 'scripts/build-demo.mjs']
   workflow_dispatch:
+    inputs:
+      rebuild_editor:
+        description: Rebuild pinned upstream editor instead of reusing verified archive
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       candidate_ref:
@@ -11,6 +16,7 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   code-oss:
     runs-on: ubuntu-24.04
@@ -20,18 +26,42 @@ jobs:
         with:
           ref: ${{ inputs.candidate_ref || github.sha }}
           persist-credentials: false
+      - name: Restore exact previously built editor archive
+        id: editor-artifact
+        if: ${{ !inputs.rebuild_editor }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: pinned-code-oss-web
+          run-id: 47256844307
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/restored-code-oss
+      - name: Verify restored archive
+        id: editor-cache
+        run: |
+          file="$RUNNER_TEMP/restored-code-oss/code-oss.tgz"
+          if [ -f "$file" ] && printf '%s  %s\n' 'a1256dc1c62218ec1349ded148ed14f7ce5ac56ac4ac50c5fe11f9053cbd0f97' "$file" | sha256sum --check; then
+            cp "$file" "$RUNNER_TEMP/code-oss.tgz"
+            echo "CODE_OSS_ARCHIVE=$RUNNER_TEMP/code-oss.tgz" >> "$GITHUB_ENV"
+            echo "CODE_OSS_SHA256=a1256dc1c62218ec1349ded148ed14f7ce5ac56ac4ac50c5fe11f9053cbd0f97" >> "$GITHUB_ENV"
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.editor-cache.outputs.hit != 'true'
         with:
           repository: microsoft/vscode
           ref: 7debcd0e2acdea1c52de81bf9ee1620444407dda
           path: .data/vscode
           persist-credentials: false
       - uses: actions/setup-node@v4
+        if: steps.editor-cache.outputs.hit != 'true'
         with:
           node-version: '24.18.0'
       - name: Install upstream Linux build prerequisites
+        if: steps.editor-cache.outputs.hit != 'true'
         run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libkrb5-dev libx11-dev libxkbfile-dev libsecret-1-dev libxss-dev libgtk-3-dev libnss3-dev
       - name: Prefetch pinned ripgrep build dependency
+        if: steps.editor-cache.outputs.hit != 'true'
         run: |
           cache="$(node -p 'require("node:os").tmpdir()')/vscode-ripgrep-cache-1.17.1"
           mkdir -p "$cache"
@@ -39,6 +69,7 @@ jobs:
           curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' 'https://github.com/microsoft/ripgrep-prebuilt/releases/download/v15.0.1/ripgrep-v15.0.1-x86_64-unknown-linux-musl.tar.gz' -o "$asset"
           printf '%s  %s\n' '4499958bfd5252df3d9e7504127fd448e4a14fbf2805ef4f14baaa1bcf775188' "$asset" | sha256sum --check
       - name: Build upstream Code-OSS Web
+        if: steps.editor-cache.outputs.hit != 'true'
         working-directory: .data/vscode
         run: |
           npm ci
@@ -58,6 +89,7 @@ jobs:
           npm run gulp compile-build-without-mangling
           npm run gulp vscode-web-ci
       - name: Verify expected editor entry and stage archive
+        if: steps.editor-cache.outputs.hit != 'true'
         run: |
           root=.data/vscode-web
           test -f "$root/out/vs/workbench/workbench.web.main.internal.js"

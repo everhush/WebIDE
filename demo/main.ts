@@ -12,7 +12,12 @@ function start(){
     status="Starting Linux…";lastError="";buffer="";const begin=performance.now();
     boot=(async()=>{
       const artifact=await createEnvironmentArtifact(manifest,starter,location.href);
-      const s=await environment.start(artifact);
+      let s:WorkspaceSession|undefined;
+      for(let attempt=0;attempt<2;attempt++){
+        try{s=await environment.start(artifact);break;}
+        catch(e){if(attempt===1||!/(?:Failed to fetch|NetworkError|net::ERR_TIMED_OUT)/i.test(String(e)))throw e;status="Retrying Linux network connection…";await new Promise(resolve=>setTimeout(resolve,1200));}
+      }
+      if(!s)throw Error("Linux environment could not start");
       try {
         const proof=await s.exec("printf WEBIDE_READY; pwd");
         if(proof.exitCode!==0||!proof.stdout.includes("WEBIDE_READY")||!proof.stdout.includes("/workspace"))throw Error("Guest readiness command failed");
