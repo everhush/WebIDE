@@ -51,6 +51,14 @@ The optional `CodeOssEditor` adapter handles text-file snapshots through a same-
 
 The runtime is a generic browser-local Linux execution engine. Language support is supplied by the environment artifact rather than a hardcoded language or framework registry.
 
+### Guest execution boundary
+
+All application execution, including compilers, shells, interpreters, package tools, build systems and services, must take place inside the actual QEMU-Wasm Linux guest. Select native x86-64 Linux packages and their dependencies through Nix environment artifacts. Improve the configurable guest environment, Linux kernel, VM capabilities or shared engine where necessary. Reuse the generic guest shell, process, filesystem and port-preview interfaces.
+
+Do not implement compatibility by introducing Pyodide, WebContainers, a standalone browser language interpreter or WASM compiler, or a remote execution backend as a substitute for Linux guest execution. QEMU-Wasm is the intended VM engine. Ordinary JavaScript in the browser UI and HTTP preview rendering are allowed. Software running inside the guest may itself use WebAssembly.
+
+Verify the configured Linux executable and version, its execution in the guest, and the associated guest filesystem or process behavior. Report actual incompatibilities instead of falling back to a different execution engine. The existing Python demo is evidence for the guest execution model, not proof of every toolchain's compatibility.
+
 The intended environment lifecycle is:
 
 1. An environment author defines packages and tool versions in a pinned Nix flake with a lockfile, targeting x86_64-linux.

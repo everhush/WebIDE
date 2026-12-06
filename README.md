@@ -93,6 +93,10 @@ WebIDE is designed around configurable Nix environments, not a fixed list of sup
 
 An application embedding WebIDE can supply an independently built, versioned Nix environment artifact containing the selected packages, toolchain versions and dependency closures. The same Linux engine, editor, terminal and preview APIs should work with that environment without adding language-specific runtime logic to the IDE.
 
+**All additional runtime support must run inside the actual Linux VM.** Packages such as Node.js, Bash, GCC, Rust and Erlang/OTP should be provided as native Linux executables through the configured Nix environment. WebIDE should improve its generic VM and guest environment to support them, not replace them with separate browser engines such as Pyodide, WebContainers or standalone WebAssembly language runtimes.
+
+QEMU compiled to WebAssembly is how WebIDE runs Linux in the browser. This is different from running each language directly in a separate browser engine. Normal frontend JavaScript and the browser editor remain part of the interface.
+
 For example, an environment author could define a Python environment, a Node.js environment for a web project, or an environment containing Rust and its build tools. The Nix configuration determines what is available in Linux. Each toolchain and framework must still be tested for compatibility with the browser VM.
 
 See the [environment artifact contract](docs/DEVELOPMENT.md#environment-artifact-contract) and [runtime conformance issues](https://github.com/everhush/WebIDE/issues/7). The current showcase validates Python. Other environments remain conformance work, not built-in runtime modes.
