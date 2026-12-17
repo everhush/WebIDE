@@ -1,12 +1,20 @@
 # WebIDE: Browser IDE with a real Linux environment
 
-**Run Linux, write code and preview web applications directly in your browser.** WebIDE is an open source browser IDE built with Code-OSS (the open source foundation of Visual Studio Code), WebAssembly and a real x86-64 Linux virtual machine. No desktop installation, remote development machine or cloud execution server is required.
+**Run Linux, write code and preview web applications directly in your browser.** WebIDE is a browser-based development environment built with Code-OSS (the foundation of Visual Studio Code), WebAssembly and a real x86-64 Linux virtual machine. No desktop installation, remote development machine or cloud execution server is required.
 
 [**Try WebIDE in your browser**](https://webide-linux.vercel.app) · [Watch the showcase and view test evidence](https://github.com/everhush/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/everhush/WebIDE/issues)
 
 ![WebIDE running Python inside an integrated Linux terminal in the browser while Chrome DevTools is set to Offline](docs/images/offline-linux.webp)
 
 *Actual WebIDE session with the browser network set to Offline after Linux has started. Python runs inside the browser, not on a remote server.*
+
+## Who is WebIDE for?
+
+- Students and educators who need a browser-based coding environment for Linux exercises and programming lessons.
+- Developers working on small Python programs, shell scripts or web application prototypes without a remote development server.
+- Documentation and learning platform authors who want to embed a Linux playground in their own web application using the SDK.
+
+The current showcase verifies Python and basic Linux workflows. Other programming environments require compatible Nix artifacts and validation.
 
 ## Why WebIDE instead of vscode.dev?
 
