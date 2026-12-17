@@ -96,3 +96,14 @@ The public playground alias is https://webide-linux.vercel.app. The runtime rema
 ## Isolation and limits
 
 The trusted QEMU host requires a separate origin with a source- and origin-checked MessageChannel. The sandbox allows scripts and same-origin only on that separate runtime host to enable SharedArrayBuffer. Guest-generated previews retain an opaque CSP sandbox and never receive the command channel. Guest networking is offline by default. Browser-side cache downloads and static hosting still require internet access. Do not share the runtime origin with credentials or untrusted content. Review this security boundary before deploying a public instance.
+
+## Cloudflare Workers Static Assets
+
+Build the two origins from the same verified deploy inputs used by the accepted Vercel release. Use the protected deployment artifact from a successful acceptance run. Set `WEBIDE_DEPLOY_INPUTS_DIR` to the extracted verified-deploy-inputs artifact (default `.data/deploy-inputs`), `WEBIDE_APP_ORIGIN` and `WEBIDE_RUNTIME_ORIGIN` to distinct exact HTTPS origins, and `WEBIDE_APP_WORKER` / `WEBIDE_RUNTIME_WORKER` when deploying a staging pair. Run `npm run build:cloudflare` then deploy the generated runtime and playground Wrangler configurations, in that order. For example:
+
+```sh
+npx wrangler@4.175.0 deploy --config dist/cloudflare/runtime.json
+npx wrangler@4.175.0 deploy --config dist/cloudflare/playground.json
+```
+
+The build stages the checksum-verified editor and runtime assets and preserves the two-origin isolation policy. Files over the Workers 25 MiB asset limit are stored as gzip and served at their original URLs by the Worker. The source-only demo directory is not a deployable application. Do not promote a playground until its native Code-OSS editor and real Linux runtime have been verified together. For one-time staging builds, `npm run stage:cloudflare` can fetch an approved HTTPS artifact ZIP using a temporary secret URL and its SHA-256; never commit the URL or credentials. Rotate the artifact and checksum for future accepted builds.

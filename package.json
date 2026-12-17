@@ -24,7 +24,9 @@
     "build:runtime": "node scripts/build-runtime.mjs",
     "test:e2e": "playwright test",
     "dev": "node scripts/serve.mjs dist/demo 3000",
-    "build:vercel": "node scripts/build-vercel.mjs"
+    "build:vercel": "node scripts/build-vercel.mjs",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
+    "stage:cloudflare": "node scripts/fetch-cloudflare-inputs.mjs"
   },
   "dependencies": {
     "zod": "4.6.7"
