@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import type { GuestRequest, GuestResponse } from "./http";
+import { guestResponseHasBody, type GuestRequest, type GuestResponse } from "./http";
 
 const worker = self as unknown as ServiceWorkerGlobalScope;
 worker.addEventListener("install", (event) => event.waitUntil(worker.skipWaiting()));
@@ -91,7 +91,7 @@ async function proxy(request: Request, route: RegExpExecArray, path: string) {
     headers.set("Cross-Origin-Resource-Policy", "cross-origin");
     headers.set("Cross-Origin-Embedder-Policy", "credentialless");
     return new Response(
-      request.method === "HEAD" || [204, 304].includes(result.status)
+      !guestResponseHasBody(result.status, request.method === "HEAD")
         ? null
         : new Uint8Array(result.body).buffer,
       { status: result.status, headers },
