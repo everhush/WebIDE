@@ -9,6 +9,9 @@ export interface GuestResponse {
   headers: [string, string][];
   body: Uint8Array;
 }
+export function guestResponseHasBody(status: number, head = false): boolean {
+  return !head && status !== 204 && status !== 205 && status !== 304;
+}
 const decoder = new TextDecoder("latin1");
 function delimiter(bytes: Uint8Array, start: number, sequence: number[]) {
   for (let at = start; at <= bytes.length - sequence.length; at++) {
@@ -37,7 +40,7 @@ export function decodeGuestResponse(bytes: Uint8Array, head = false): GuestRespo
   if (lengths.length > 1 || transfers.length > 1 || (lengths.length && transfers.length))
     throw new Error("Guest returned ambiguous HTTP framing.");
   let body = bytes.slice(split + 4);
-  if (head || status === 204 || status === 304) body = new Uint8Array();
+  if (!guestResponseHasBody(status, head)) body = new Uint8Array();
   else if (transfers.length) {
     if (transfers[0].toLowerCase() !== "chunked")
       throw new Error("Unsupported guest transfer encoding.");
@@ -52,7 +55,24 @@ export function decodeGuestResponse(bytes: Uint8Array, head = false): GuestRespo
       if (!Number.isSafeInteger(size) || size > body.length)
         throw new Error("Invalid HTTP chunk size.");
       offset = end + 2;
-      if (size === 0) break;
+      if (size === 0) {
+        // A zero chunk must be followed by a complete trailer section, even
+        // when there are no trailers. Never accept a truncated HTTP response.
+        for (;;) {
+          const trailerEnd = delimiter(body, offset, [13, 10]);
+          if (trailerEnd < 0) throw new Error("Truncated HTTP chunk trailers.");
+          if (trailerEnd === offset) {
+            offset += 2;
+            if (offset !== body.length) throw new Error("Excess HTTP response body.");
+            break;
+          }
+          const trailer = decoder.decode(body.subarray(offset, trailerEnd));
+          if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+:[^\r\n]*$/.test(trailer))
+            throw new Error("Invalid HTTP chunk trailer.");
+          offset = trailerEnd + 2;
+        }
+        break;
+      }
       if (
         offset + size + 2 > body.length ||
         body[offset + size] !== 13 ||
