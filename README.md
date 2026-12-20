@@ -2,7 +2,7 @@
 
 **Run Linux, write code and preview web applications directly in your browser.** WebIDE is a browser-based development environment built with Code-OSS (the foundation of Visual Studio Code), WebAssembly and a real x86-64 Linux virtual machine. No desktop installation, remote development machine or cloud execution server is required.
 
-[**Try WebIDE in your browser**](https://webide-linux.vercel.app) · [Watch the showcase and view test evidence](https://github.com/everhush/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/everhush/WebIDE/issues)
+[**Try WebIDE in your browser**](https://webide.everhush.org) · [Watch the showcase and view test evidence](https://github.com/everhush/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/everhush/WebIDE/issues) · [AI usage policy](https://everhush.org/ai-policy)
 
 ![WebIDE running Python inside an integrated Linux terminal in the browser while Chrome DevTools is set to Offline](docs/images/offline-linux.webp)
 
@@ -46,7 +46,7 @@ This comparison is about the standalone web editor, not VS Code Desktop, Codespa
 
 ## Get started
 
-1. Open the [live WebIDE showcase](https://webide-linux.vercel.app) in a recent desktop Chromium-based browser such as Chrome or Edge.
+1. Open the [live WebIDE showcase](https://webide.everhush.org) in a recent desktop Chromium-based browser such as Chrome or Edge.
 2. Wait until the status bar says **Linux ready**. The first launch downloads the editor, VM and Python environment, so startup depends on your network and device.
 3. Open `main.py` in the Explorer. Change its contents to:
 
