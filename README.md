@@ -1,6 +1,8 @@
 # WebIDE: Browser IDE with a real Linux environment
 
-**Run Linux, write code and preview web applications directly in your browser.** WebIDE is a browser-based development environment built with Code-OSS (the foundation of Visual Studio Code), WebAssembly and a real x86-64 Linux virtual machine. No desktop installation, remote development machine or cloud execution server is required.
+A browser-based development environment with a real Linux system, a VS Code-based editor, an integrated terminal and application previews, running directly on your device without a remote execution server.
+
+WebIDE uses Code-OSS (the foundation of Visual Studio Code), WebAssembly and a real x86-64 Linux virtual machine. No desktop installation is required.
 
 [**Try WebIDE in your browser**](https://webide.everhush.org) · [Watch the showcase and view test evidence](https://github.com/everhush/WebIDE/actions/runs/47261328593/artifacts/15806269968) · [Report an issue](https://github.com/everhush/WebIDE/issues) · [AI usage policy](https://everhush.org/ai-policy)
 
